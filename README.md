@@ -5,8 +5,6 @@ A faith-centered Android mobile application that allows individuals to request p
 
 ## Overview
 
-Pray For Me was developed as a senior capstone project for Grand Canyon University’s Software Development program.
-
 Many individuals experience difficult situations in life and may not have a church community, family support system, or trusted individuals they feel comfortable approaching for prayer. While social media platforms provide communication tools, they are not specifically designed for organizing prayer requests, tracking prayer support, or fostering a faith-centered environment.
 
 Pray For Me addresses this problem by providing a dedicated platform where users can request prayer, encourage others, track prayer support, and share answered prayers.
@@ -159,12 +157,6 @@ This project is being developed as part of the CST-451 Capstone Project at Grand
 ## Author
 
 Edgar Armenta
-
-Bachelor of Science in Software Development
-
-Grand Canyon University
-
----
 
 ## License
 
