@@ -185,8 +185,6 @@ Planned improvements include:
 
 **Status:** 🚧 Active Development
 
-This project is currently being developed as the senior capstone project for the Bachelor of Science in Software Development program at **Grand Canyon University (CST-451/CST-452)**.
-
 ---
 
 ## 📸 Planned Screens
@@ -211,12 +209,3 @@ This project is currently being developed for educational purposes. Contribution
 ## 👨‍💻 Author
 
 **Edgar Armenta**
-
-Bachelor of Science – Software Development  
-Grand Canyon University
-
----
-
-## 📄 License
-
-This project is licensed for educational and portfolio purposes. It is intended to demonstrate software engineering principles, full-stack web development, and modern cloud application architecture.
