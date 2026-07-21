@@ -1,163 +1,222 @@
-# Pray-for-me-mobile-app
-Pray for me Mobile application ran through Raact Native and Supabase
+# 🙏 Pray For Me
 
-A faith-centered Android mobile application that allows individuals to request prayer, receive encouragement, and connect with a supportive community through prayer.
+A faith-centered web application that provides a safe and supportive community where individuals can request prayer, encourage others, and share answered prayers.
 
-## Overview
-
-Many individuals experience difficult situations in life and may not have a church community, family support system, or trusted individuals they feel comfortable approaching for prayer. While social media platforms provide communication tools, they are not specifically designed for organizing prayer requests, tracking prayer support, or fostering a faith-centered environment.
-
-Pray For Me addresses this problem by providing a dedicated platform where users can request prayer, encourage others, track prayer support, and share answered prayers.
+Developed using **React**, **JavaScript**, and **Supabase**, Pray For Me is designed to foster meaningful spiritual connections while providing a modern, secure, and responsive user experience.
 
 ---
 
-## Features
+## 📖 Overview
 
-### User Accounts
-- User registration
-- Secure authentication
-- Login and logout functionality
+Many people experience difficult seasons in life without having a church family, close friends, or trusted individuals they feel comfortable asking for prayer. Although social media allows people to communicate, it is not designed specifically for organizing prayer requests or creating a focused faith-centered community.
+
+**Pray For Me** addresses this need by providing a dedicated platform where users can:
+
+- Submit prayer requests
+- Encourage others through prayer
+- Track community prayer support
+- Share answered prayers
+- Build meaningful connections through faith
+
+---
+
+## ✨ Features
+
+### 👤 User Accounts
+
+- Secure account registration and login
+- Email authentication with Supabase Auth
+- Password recovery
 - User profile management
+- Optional profile pictures
 
-### Prayer Requests
+### 🙏 Prayer Requests
+
 - Create prayer requests
-- Edit prayer requests
-- Delete prayer requests
+- Edit and delete your own requests
 - Categorize prayer requests
+- Optional anonymous posting
 - Mark requests as answered
+- Automatic archiving after 45 days
 
-### Anonymous Posting
-- Post prayer requests anonymously
-- Protect user identity when desired
+### ❤️ Community Engagement
 
-### Community Support
-- Comment on prayer requests
-- Encourage other users
-- View community prayer activity
-
-### Prayer Tracking
-- "I Prayed" feature
+- Pray for others using the **"🙏 I Prayed"** feature
 - Prayer count tracking
-- Community engagement indicators
+- Public comments and encouragement
+- Save favorite prayer requests
+- Search and filter prayer requests
 
-### Notifications
+### 🔔 Notifications
+
 - Prayer acknowledgements
 - New comments
-- Request updates
+- Prayer request updates
+- Real-time notifications using Supabase
 
-### Archive System
-- Automatic archiving after 45 days
-- User prayer history
-- Answered prayer archive
+### 🛡️ Administration
+
+- Content moderation
+- Category management
+- Administrative activity logging
+- User management
 
 ---
 
-## Technology Stack
+## 🛠 Technology Stack
 
 ### Frontend
-- React Native
+
+- React
 - JavaScript
+- HTML5
+- CSS3
 
 ### Backend
+
 - Supabase
 
 ### Database
-- PostgreSQL (Supabase)
+
+- PostgreSQL
 
 ### Authentication
-- Supabase Auth
+
+- Supabase Authentication
+
+### Storage
+
+- Supabase Storage
 
 ### Development Tools
+
 - Visual Studio Code
+- Git
 - GitHub
-- Android Emulator
-- Android Devices
+- Vite
 
 ---
 
-## Architecture
+## 🏗️ System Architecture
 
 ```text
-User
-  |
-  v
-React Native Mobile App
-  |
-  v
-Supabase Authentication
-  |
-  v
-Supabase PostgreSQL Database
-  |
-  +----------------------+
-  |                      |
-  v                      v
-Prayer Requests      User Profiles
-Comments             Categories
-Prayer Counts        Archives
-  |
-  v
-Notification Service
-  |
-  v
-User Device
+                        Users
+                          │
+                          ▼
+             React Web Application
+                          │
+          HTTPS / RESTful API Requests
+                          │
+                          ▼
+             Supabase Backend Services
+        ┌──────────────┬───────────────┬──────────────┐
+        │              │               │              │
+        ▼              ▼               ▼              ▼
+ Authentication   PostgreSQL DB    Storage      Realtime
+        │              │               │              │
+        └──────────────┴───────────────┴──────────────┘
+                          │
+                          ▼
+                 Prayer For Me Platform
 ```
 
 ---
 
-## Project Goals
+## 📂 Core Database Entities
 
-The primary objectives of the project are:
-
-- Provide a platform for prayer support
-- Create a faith-centered community
-- Allow anonymous prayer requests
-- Encourage spiritual growth and connection
-- Reduce barriers to requesting prayer
-- Provide a positive and secure user experience
+- User Profiles
+- Prayer Requests
+- Prayer Categories
+- Comments
+- Prayer Acknowledgements
+- Saved Requests
+- Prayer Updates
+- Notifications
+- Administrative Actions
 
 ---
 
-## Security
+## 🔒 Security
 
-The application utilizes:
+The application follows modern web security practices including:
 
-- Secure user authentication
-- Protected user sessions
-- Database access controls
+- Secure authentication with Supabase Auth
+- HTTPS encrypted communication
+- Row Level Security (RLS)
+- Protected API endpoints
+- Role-based authorization
 - User ownership validation
-- Secure API communication
+- Secure session management
 
-Users may only modify their own content unless administrative privileges are granted.
+Users are only permitted to modify resources they own unless administrator permissions are granted.
 
 ---
 
-## Future Enhancements
+## 🎯 Project Goals
 
-Potential future features include:
+The objectives of Pray For Me are to:
 
-- Church communities
-- Bible study groups
+- Provide a dedicated space for requesting prayer
+- Encourage spiritual growth through community support
+- Reduce barriers to asking for prayer
+- Allow anonymous participation when desired
+- Foster encouragement through positive interaction
+- Deliver a secure, responsive, and accessible web experience
+
+---
+
+## 🚀 Future Enhancements
+
+Planned improvements include:
+
+- Church and ministry communities
+- Bible reading plans
 - Daily devotionals
-- Prayer request sharing
 - Prayer journals
-- Push notification improvements
-- Multi-platform support (iOS)
+- Email notifications
+- Push notifications
+- Scripture recommendations
+- Mobile application
+- Multi-language support
 
 ---
 
-## Development Status
+## 📈 Project Status
 
-Current Status: In Development
+**Status:** 🚧 Active Development
 
-This project is being developed as part of the CST-451 Capstone Project at Grand Canyon University.
+This project is currently being developed as the senior capstone project for the Bachelor of Science in Software Development program at **Grand Canyon University (CST-451/CST-452)**.
 
 ---
 
-## Author
+## 📸 Planned Screens
 
-Edgar Armenta
+- Home Dashboard
+- Prayer Requests
+- Request Details
+- Add Prayer Request
+- Notifications
+- User Profile
+- Authentication
+- Administration Dashboard
 
-## License
+---
 
-This project is intended for educational and portfolio purposes.
+## 🤝 Contributing
+
+This project is currently being developed for educational purposes. Contributions, suggestions, and feedback are always welcome.
+
+---
+
+## 👨‍💻 Author
+
+**Edgar Armenta**
+
+Bachelor of Science – Software Development  
+Grand Canyon University
+
+---
+
+## 📄 License
+
+This project is licensed for educational and portfolio purposes. It is intended to demonstrate software engineering principles, full-stack web development, and modern cloud application architecture.
