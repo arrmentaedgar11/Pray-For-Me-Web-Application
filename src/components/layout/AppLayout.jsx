@@ -1,8 +1,14 @@
+import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
+
 import Sidebar from '../navigation/Sidebar.jsx';
+import { supabase } from '../../lib/supabaseClient.js';
 
 function AppLayout() {
   const location = useLocation();
+
+  const [profile, setProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(true);
 
   const pageTitles = {
     '/': 'Dashboard',
@@ -19,6 +25,76 @@ function AppLayout() {
   const currentPageTitle = isRequestDetailsPage
     ? 'Prayer Request Details'
     : pageTitles[location.pathname] || 'Pray For Me';
+
+  useEffect(() => {
+    const loadProfile = async (user) => {
+      if (!user) {
+        setProfile(null);
+        setProfileLoading(false);
+        return;
+      }
+
+      setProfileLoading(true);
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('display_name, avatar_url, role')
+        .eq('id', user.id)
+        .single();
+
+      if (error) {
+        console.error('Unable to load user profile:', error.message);
+        setProfile(null);
+        setProfileLoading(false);
+        return;
+      }
+
+      setProfile(data);
+      setProfileLoading(false);
+    };
+
+    const getCurrentUser = async () => {
+      const {
+        data: { user },
+        error,
+      } = await supabase.auth.getUser();
+
+      if (error) {
+        console.error('Unable to load signed-in user:', error.message);
+        setProfileLoading(false);
+        return;
+      }
+
+      await loadProfile(user);
+    };
+
+    getCurrentUser();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      loadProfile(session?.user ?? null);
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const displayName =
+    profile?.display_name || 'Guest User';
+
+  const roleLabel =
+    profile?.role === 'admin'
+      ? 'Administrator'
+      : 'Community Member';
+
+  const initials = displayName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((namePart) => namePart.charAt(0).toUpperCase())
+    .join('');
 
   return (
     <div className="app-layout">
@@ -38,12 +114,17 @@ function AppLayout() {
 
           <div className="user-summary">
             <div className="user-avatar" aria-hidden="true">
-              EA
+              {profileLoading ? '...' : initials || 'GU'}
             </div>
 
             <div>
-              <p className="user-name">Guest User</p>
-              <p className="user-role">Community Member</p>
+              <p className="user-name">
+                {profileLoading ? 'Loading...' : displayName}
+              </p>
+
+              <p className="user-role">
+                {profileLoading ? '' : roleLabel}
+              </p>
             </div>
           </div>
         </header>

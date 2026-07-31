@@ -33,14 +33,15 @@ function Register() {
     setLoading(true);
 
     const { error } = await supabase.auth.signUp({
-      email: form.email,
-      password: form.password,
-      options: {
-        data: {
-          display_name: form.displayName,
-        },
-      },
-    });
+  email: form.email.trim(),
+  password: form.password,
+  options: {
+    data: {
+      display_name: form.displayName.trim(),
+    },
+    emailRedirectTo: `${window.location.origin}/login`,
+  },
+});
 
     setLoading(false);
 
@@ -49,7 +50,7 @@ function Register() {
       return;
     }
 
-    alert("Account created successfully!");
+    alert("Account created! Please check your email to verify your account.");
 
     navigate("/login");
   };
