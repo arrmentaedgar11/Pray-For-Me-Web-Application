@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router';
 
+import AppLayout from './components/layout/AppLayout.jsx';
+
 import Home from './pages/Home/Home.jsx';
 import Login from './pages/Login/Login.jsx';
 import Register from './pages/Register/Register.jsx';
@@ -13,12 +15,13 @@ import NotFound from './pages/NotFound/NotFound.jsx';
 
 function App() {
   return (
-    <main>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+
+      <Route element={<AppLayout />}>
+        <Route index element={<Home />} />
         <Route path="/requests" element={<Requests />} />
         <Route
           path="/requests/:requestId"
@@ -27,9 +30,10 @@ function App() {
         <Route path="/add-request" element={<AddRequest />} />
         <Route path="/activity" element={<Activity />} />
         <Route path="/profile" element={<Profile />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </main>
+      </Route>
+
+      <Route path="*" element={<NotFound />} />
+    </Routes>
   );
 }
 

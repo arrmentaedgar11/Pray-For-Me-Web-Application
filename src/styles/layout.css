@@ -1,0 +1,155 @@
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+  background-color: #f7f3ea;
+}
+
+.sidebar {
+  width: 260px;
+  padding: 32px 24px;
+ background-color: var(--color-sidebar);
+  border-right: 1px solid #d8cebf;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 40px;
+}
+
+.sidebar-brand-icon {
+  font-size: 32px;
+}
+
+.sidebar-brand-name {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #3f513d;
+}
+
+.sidebar-brand-tagline {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #756f64;
+}
+
+.sidebar-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 12px 14px;
+
+  border-radius: var(--radius-md);
+
+  color: var(--color-text);
+
+  text-decoration: none;
+
+  font-weight: 500;
+
+  transition: all 0.2s ease;
+}
+
+.sidebar-link:hover {
+  background: rgba(102, 121, 96, 0.08);
+}
+
+.sidebar-link.active {
+  background: var(--color-primary);
+  color: white;
+}
+
+.sidebar-link.active svg {
+    color: white;
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 96px;
+  padding: 20px 40px;
+  background-color: #fbf8f1;
+  border-bottom: 1px solid #ded5c8;
+}
+
+.app-header-eyebrow {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #8a6f52;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-header-title {
+  margin: 0;
+  font-size: 28px;
+  color: #344332;
+}
+
+.user-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.user-avatar {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 50%;
+  background-color: #667960;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.user-name,
+.user-role {
+  margin: 0;
+}
+
+.user-name {
+  color: #3d3a35;
+  font-weight: 700;
+}
+
+.user-role {
+  margin-top: 3px;
+  color: #7d776d;
+  font-size: 13px;
+}
+
+.page-content {
+  padding: 48px;
+
+  background: var(--color-background);
+
+  min-height: calc(100vh - 96px);
+}
+
+.encouragement-card {
+  background: linear-gradient(
+      180deg,
+      #fffefb 0%,
+      #faf5ec 100%
+  );
+
+  border-left: 6px solid var(--color-primary);
+}

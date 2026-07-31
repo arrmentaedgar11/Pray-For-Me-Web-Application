@@ -1,0 +1,64 @@
+.card {
+  background: var(--color-surface);
+
+  border: 1px solid var(--color-border);
+
+  border-radius: var(--radius-md);
+
+  padding: var(--space-xl);
+
+  box-shadow: var(--shadow-sm);
+
+  transition:
+    transform .25s ease,
+    box-shadow .25s ease;
+}
+.encouragement-card {
+
+  background: linear-gradient(
+      180deg,
+      #fffefb 0%,
+      #faf5ec 100%
+  );
+
+  border-left: 6px solid var(--color-primary);
+}
+
+.card:hover {
+  transform: translateY(-3px);
+
+  box-shadow: var(--shadow-md);
+}
+
+.card-header {
+  margin-bottom: var(--space-lg);
+}
+
+.card-title {
+  margin: 0;
+
+  color: var(--color-text);
+
+  font-size: 1.6rem;
+
+  font-weight: 700;
+
+  text-align: center;
+}
+
+.card-content {
+  color: var(--color-text);
+
+  line-height: 1.8;
+
+  text-align: center;
+}
+.encouragement-icon {
+    display: flex;
+
+    justify-content: center;
+
+    margin-bottom: 1rem;
+
+    color: var(--color-primary);
+}
