@@ -1,3 +1,4 @@
+/* Main page layout */
 .add-request-page {
   width: 100%;
   max-width: 820px;
@@ -5,6 +6,7 @@
   padding: var(--space-lg);
 }
 
+/* Page heading */
 .add-request-header {
   margin-bottom: var(--space-lg);
 }
@@ -32,6 +34,7 @@
   line-height: 1.6;
 }
 
+/* Prayer request form */
 .add-request-form {
   display: flex;
   flex-direction: column;
@@ -43,6 +46,7 @@
   box-shadow: var(--shadow-sm);
 }
 
+/* Anonymous posting option */
 .anonymous-option {
   display: flex;
   align-items: flex-start;
@@ -79,12 +83,14 @@
   line-height: 1.4;
 }
 
+/* Submit button area */
 .add-request-actions {
   display: flex;
   justify-content: flex-end;
   padding-top: var(--space-sm);
 }
 
+/* Mobile layout */
 @media (max-width: 640px) {
   .add-request-page {
     padding: var(--space-md);

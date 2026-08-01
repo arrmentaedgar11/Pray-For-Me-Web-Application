@@ -1,0 +1,133 @@
+.register-page {
+  display: grid;
+  min-height: 100vh;
+  padding: var(--space-lg);
+  place-items: center;
+  background-color: var(--color-background);
+}
+
+.register-card {
+  width: 100%;
+  max-width: 520px;
+  padding: var(--space-xl);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.register-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+}
+
+.register-brand-icon {
+  font-size: 2rem;
+}
+
+.register-brand-name {
+  margin: 0;
+  color: var(--color-primary-dark);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.register-brand-tagline {
+  margin: 3px 0 0;
+  color: var(--color-text-light);
+  font-size: 0.75rem;
+}
+
+.register-header {
+  margin-bottom: var(--space-lg);
+  text-align: center;
+}
+
+.register-eyebrow {
+  margin: 0 0 var(--space-xs);
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.register-header h1 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 2rem;
+}
+
+.register-description {
+  margin: var(--space-sm) auto 0;
+  color: var(--color-text-light);
+  line-height: 1.6;
+}
+
+.register-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.register-error,
+.register-success {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.register-error {
+  border: 1px solid rgba(164, 93, 87, 0.35);
+  background-color: rgba(164, 93, 87, 0.08);
+  color: var(--color-danger);
+}
+
+.register-success {
+  border: 1px solid rgba(102, 121, 96, 0.35);
+  background-color: rgba(102, 121, 96, 0.1);
+  color: var(--color-primary-dark);
+}
+
+.register-submit-button {
+  width: 100%;
+  margin-top: var(--space-xs);
+}
+
+.register-footer {
+  margin-top: var(--space-lg);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-light);
+  text-align: center;
+}
+
+.register-footer p {
+  margin: 0;
+}
+
+.register-link {
+  color: var(--color-primary-dark);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.register-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 560px) {
+  .register-page {
+    padding: var(--space-md);
+  }
+
+  .register-card {
+    padding: var(--space-lg);
+    border-radius: var(--radius-md);
+  }
+}

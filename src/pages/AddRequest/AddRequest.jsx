@@ -1,13 +1,21 @@
+// React state
 import { useState } from "react";
+
+// Form components
 import Button from "../../components/ui/Button/Button";
 import FormField from "../../components/ui/FormField/FormField";
 import Input from "../../components/ui/Input/Input";
 import Select from "../../components/ui/Select/Select";
 import TextArea from "../../components/ui/TextArea/TextArea";
-import "./AddRequest.css";
+
+// Supabase connection
 import { supabase } from "../../lib/supabaseClient";
 
+// Page styles
+import "./AddRequest.css";
+
 function AddRequest() {
+  // Stores the form values
   const [formData, setFormData] = useState({
     title: "",
     category: "",
@@ -17,8 +25,10 @@ function AddRequest() {
     anonymous: false,
   });
 
+  // Stores validation errors
   const [errors, setErrors] = useState({});
 
+  // Updates the form when the user types
   function handleChange(event) {
     const { name, value, type, checked } = event.target;
 
@@ -27,12 +37,14 @@ function AddRequest() {
       [name]: type === "checkbox" ? checked : value,
     }));
 
+    // Clears the error for the field being changed
     setErrors((currentErrors) => ({
       ...currentErrors,
       [name]: "",
     }));
   }
 
+  // Checks the form before submission
   function validateForm() {
     const validationErrors = {};
 
@@ -48,14 +60,16 @@ function AddRequest() {
     }
 
     if (!formData.details.trim()) {
-      validationErrors.details = "Please enter the prayer request details.";
+      validationErrors.details =
+        "Please enter the prayer request details.";
     } else if (formData.details.trim().length < 20) {
       validationErrors.details =
         "Prayer details must be at least 20 characters.";
     }
 
     if (!formData.visibility) {
-      validationErrors.visibility = "Please select a visibility option.";
+      validationErrors.visibility =
+        "Please select a visibility option.";
     }
 
     if (formData.scripture.trim().length > 150) {
@@ -66,38 +80,41 @@ function AddRequest() {
     return validationErrors;
   }
 
-async function handleSubmit(event) {
-  event.preventDefault();
+  // Tests the Supabase connection after validation
+  async function handleSubmit(event) {
+    event.preventDefault();
 
-  const validationErrors = validateForm();
+    const validationErrors = validateForm();
 
-  if (Object.keys(validationErrors).length > 0) {
-    setErrors(validationErrors);
-    return;
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
+    console.log("Connecting to Supabase...");
+
+    const { data, error } = await supabase.auth.getSession();
+
+    if (error) {
+      console.error("Connection failed:");
+      console.error(error);
+      return;
+    }
+
+    console.log("Connected to Supabase!");
+    console.log(data);
+
+    console.log("Current form:");
+    console.log(formData);
   }
-
-  console.log("Connecting to Supabase...");
-
-  const { data, error } = await supabase.auth.getSession();
-
-  if (error) {
-    console.error("Connection failed:");
-    console.error(error);
-    return;
-  }
-
-  console.log("🎉 Connected to Supabase!");
-  console.log(data);
-
-  console.log("Current form:");
-
-  console.log(formData);
-}
 
   return (
     <section className="add-request-page">
+      {/* Page heading */}
       <header className="add-request-header">
-        <p className="add-request-eyebrow">Prayer Community</p>
+        <p className="add-request-eyebrow">
+          Prayer Community
+        </p>
 
         <h1>Add Prayer Request</h1>
 
@@ -107,11 +124,16 @@ async function handleSubmit(event) {
         </p>
       </header>
 
-      <form className="add-request-form" onSubmit={handleSubmit} noValidate>
+      {/* Prayer request form */}
+      <form
+        className="add-request-form"
+        onSubmit={handleSubmit}
+        noValidate
+      >
         <FormField
           label="Request Title"
           htmlFor="title"
-          helperText="Use a short title that clearly summarizes your request."
+          helperText="Please summarize your request in a few words."
           error={errors.title}
           required
         >
@@ -205,6 +227,7 @@ async function handleSubmit(event) {
           />
         </FormField>
 
+        {/* Anonymous option */}
         <label className="anonymous-option">
           <input
             type="checkbox"
@@ -215,12 +238,17 @@ async function handleSubmit(event) {
 
           <span>
             <strong>Post anonymously</strong>
-            <small>Your name will not appear with this request.</small>
+            <small>
+              Your name will not appear with this request.
+            </small>
           </span>
         </label>
 
+        {/* Submit button */}
         <div className="add-request-actions">
-          <Button type="submit">Submit Prayer Request</Button>
+          <Button type="submit">
+            Submit Prayer Request
+          </Button>
         </div>
       </form>
     </section>
