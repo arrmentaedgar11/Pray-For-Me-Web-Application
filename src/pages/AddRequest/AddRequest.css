@@ -1,3 +1,4 @@
+
 /* Main page layout */
 .add-request-page {
   width: 100%;
@@ -83,7 +84,29 @@
   line-height: 1.4;
 }
 
-/* Submit button area */
+/* Form messages */
+.add-request-error,
+.add-request-success {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.add-request-error {
+  border: 1px solid rgba(164, 93, 87, 0.35);
+  background-color: rgba(164, 93, 87, 0.08);
+  color: var(--color-danger);
+}
+
+.add-request-success {
+  border: 1px solid rgba(102, 121, 96, 0.35);
+  background-color: rgba(102, 121, 96, 0.1);
+  color: var(--color-primary-dark);
+}
+
+/* Submit button */
 .add-request-actions {
   display: flex;
   justify-content: flex-end;

@@ -1,4 +1,4 @@
-// React state
+
 import { useState } from "react";
 
 // Form components
@@ -14,21 +14,25 @@ import { supabase } from "../../lib/supabaseClient";
 // Page styles
 import "./AddRequest.css";
 
+// Default form values
+const initialFormData = {
+  title: "",
+  category: "",
+  details: "",
+  visibility: "public",
+  scripture: "",
+  anonymous: false,
+};
+
 function AddRequest() {
-  // Stores the form values
-  const [formData, setFormData] = useState({
-    title: "",
-    category: "",
-    details: "",
-    visibility: "public",
-    scripture: "",
-    anonymous: false,
-  });
-
-  // Stores validation errors
+  // Stores form values and messages
+  const [formData, setFormData] = useState(initialFormData);
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  // Updates the form when the user types
+  // Updates the form when typing
   function handleChange(event) {
     const { name, value, type, checked } = event.target;
 
@@ -37,42 +41,49 @@ function AddRequest() {
       [name]: type === "checkbox" ? checked : value,
     }));
 
-    // Clears the error for the field being changed
+    // Clears the field error
     setErrors((currentErrors) => ({
       ...currentErrors,
       [name]: "",
     }));
+
+    setSubmitError("");
+    setSuccessMessage("");
   }
 
-  // Checks the form before submission
+  // Checks the form before submitting
   function validateForm() {
     const validationErrors = {};
 
-    if (!formData.title.trim()) {
+    const title = formData.title.trim();
+    const details = formData.details.trim();
+    const scripture = formData.scripture.trim();
+
+    if (!title) {
       validationErrors.title = "Please enter a request title.";
-    } else if (formData.title.trim().length < 5) {
+    } else if (title.length < 5 || title.length > 120) {
       validationErrors.title =
-        "The request title must be at least 5 characters.";
+        "The request title must be between 5 and 120 characters.";
     }
 
     if (!formData.category) {
       validationErrors.category = "Please select a category.";
     }
 
-    if (!formData.details.trim()) {
+    if (!details) {
       validationErrors.details =
         "Please enter the prayer request details.";
-    } else if (formData.details.trim().length < 20) {
+    } else if (details.length < 20 || details.length > 5000) {
       validationErrors.details =
-        "Prayer details must be at least 20 characters.";
+        "Prayer details must be between 20 and 5000 characters.";
     }
 
-    if (!formData.visibility) {
+    if (!["public", "private"].includes(formData.visibility)) {
       validationErrors.visibility =
         "Please select a visibility option.";
     }
 
-    if (formData.scripture.trim().length > 150) {
+    if (scripture.length > 150) {
       validationErrors.scripture =
         "The scripture reference must be 150 characters or fewer.";
     }
@@ -80,9 +91,11 @@ function AddRequest() {
     return validationErrors;
   }
 
-  // Tests the Supabase connection after validation
+  // Saves the prayer request to Supabase
   async function handleSubmit(event) {
     event.preventDefault();
+
+    if (loading) return;
 
     const validationErrors = validateForm();
 
@@ -91,21 +104,62 @@ function AddRequest() {
       return;
     }
 
-    console.log("Connecting to Supabase...");
+    setLoading(true);
+    setSubmitError("");
+    setSuccessMessage("");
 
-    const { data, error } = await supabase.auth.getSession();
+    try {
+      // Gets the logged-in user
+      const { data: userData, error: userError } =
+        await supabase.auth.getUser();
 
-    if (error) {
-      console.error("Connection failed:");
-      console.error(error);
-      return;
+      if (userError || !userData.user) {
+        setSubmitError("Please log in before submitting a request.");
+        return;
+      }
+
+      // Finds the selected category
+      const { data: category, error: categoryError } = await supabase
+        .from("categories")
+        .select("id")
+        .eq("slug", formData.category)
+        .eq("is_active", true)
+        .single();
+
+      if (categoryError || !category) {
+        setSubmitError("Unable to find the selected category.");
+        return;
+      }
+
+      // Saves the request to the database
+      const { error: insertError } = await supabase
+        .from("prayer_requests")
+        .insert({
+          user_id: userData.user.id,
+          category_id: category.id,
+          title: formData.title.trim(),
+          details: formData.details.trim(),
+          visibility: formData.visibility,
+          scripture: formData.scripture.trim() || null,
+          is_anonymous: formData.anonymous,
+        });
+
+      if (insertError) {
+        console.error("Request submission failed:", insertError);
+        setSubmitError("Unable to save your request. Please try again.");
+        return;
+      }
+
+      // Resets the form after saving
+      setFormData({ ...initialFormData });
+      setErrors({});
+      setSuccessMessage("Your prayer request was submitted successfully.");
+    } catch (error) {
+      console.error("Unexpected submission error:", error);
+      setSubmitError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
     }
-
-    console.log("Connected to Supabase!");
-    console.log(data);
-
-    console.log("Current form:");
-    console.log(formData);
   }
 
   return (
@@ -144,6 +198,7 @@ function AddRequest() {
             value={formData.title}
             placeholder="Example: Prayer for my family"
             required
+            disabled={loading}
             onChange={handleChange}
           />
         </FormField>
@@ -160,6 +215,7 @@ function AddRequest() {
             name="category"
             value={formData.category}
             required
+            disabled={loading}
             onChange={handleChange}
           >
             <option value="">Select a category</option>
@@ -188,6 +244,7 @@ function AddRequest() {
             placeholder="Describe your prayer request..."
             rows={7}
             required
+            disabled={loading}
             onChange={handleChange}
           />
         </FormField>
@@ -204,6 +261,7 @@ function AddRequest() {
             name="visibility"
             value={formData.visibility}
             required
+            disabled={loading}
             onChange={handleChange}
           >
             <option value="public">Public</option>
@@ -223,16 +281,18 @@ function AddRequest() {
             name="scripture"
             value={formData.scripture}
             placeholder="Example: Philippians 4:6–7"
+            disabled={loading}
             onChange={handleChange}
           />
         </FormField>
 
-        {/* Anonymous option */}
+        {/* Anonymous posting option */}
         <label className="anonymous-option">
           <input
             type="checkbox"
             name="anonymous"
             checked={formData.anonymous}
+            disabled={loading}
             onChange={handleChange}
           />
 
@@ -244,10 +304,23 @@ function AddRequest() {
           </span>
         </label>
 
+        {/* Error and success messages */}
+        {submitError && (
+          <p role="alert" className="add-request-error">
+            {submitError}
+          </p>
+        )}
+
+        {successMessage && (
+          <p role="status" className="add-request-success">
+            {successMessage}
+          </p>
+        )}
+
         {/* Submit button */}
         <div className="add-request-actions">
-          <Button type="submit">
-            Submit Prayer Request
+          <Button type="submit" disabled={loading}>
+            {loading ? "Submitting..." : "Submit Prayer Request"}
           </Button>
         </div>
       </form>
