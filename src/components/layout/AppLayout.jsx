@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 
@@ -7,17 +8,19 @@ import { supabase } from '../../lib/supabaseClient.js';
 function AppLayout() {
   const location = useLocation();
 
+  // Stores the user's profile
   const [profile, setProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(true);
 
+  // Page titles shown in the header
   const pageTitles = {
     '/': 'Dashboard',
     '/requests': 'Prayer Requests',
     '/add-request': 'Add Prayer Request',
-    '/activity': 'Activity',
     '/profile': 'Profile',
   };
 
+  // Checks if the user is viewing a request
   const isRequestDetailsPage =
     location.pathname.startsWith('/requests/') &&
     location.pathname !== '/requests';
@@ -27,6 +30,7 @@ function AppLayout() {
     : pageTitles[location.pathname] || 'Pray For Me';
 
   useEffect(() => {
+    // Gets the user's profile from Supabase
     const loadProfile = async (user) => {
       if (!user) {
         setProfile(null);
@@ -53,6 +57,7 @@ function AppLayout() {
       setProfileLoading(false);
     };
 
+    // Checks the current signed-in user
     const getCurrentUser = async () => {
       const {
         data: { user },
@@ -70,6 +75,7 @@ function AppLayout() {
 
     getCurrentUser();
 
+    // Updates the profile when login changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -81,6 +87,7 @@ function AppLayout() {
     };
   }, []);
 
+  // Uses the profile name in the header
   const displayName =
     profile?.display_name || 'Guest User';
 
@@ -89,6 +96,7 @@ function AppLayout() {
       ? 'Administrator'
       : 'Community Member';
 
+  // Creates initials for the avatar
   const initials = displayName
     .split(' ')
     .filter(Boolean)
@@ -101,6 +109,7 @@ function AppLayout() {
       <Sidebar />
 
       <div className="app-main">
+        {/* Page header */}
         <header className="app-header">
           <div>
             <p className="app-header-eyebrow">
@@ -112,6 +121,7 @@ function AppLayout() {
             </h1>
           </div>
 
+          {/* User information */}
           <div className="user-summary">
             <div className="user-avatar" aria-hidden="true">
               {profileLoading ? '...' : initials || 'GU'}
@@ -129,6 +139,7 @@ function AppLayout() {
           </div>
         </header>
 
+        {/* Displays the current page */}
         <main className="page-content">
           <Outlet />
         </main>

@@ -1,36 +1,33 @@
+
 import { NavLink } from "react-router";
 
+// Navigation icons
 import {
   House,
   BookOpen,
   PlusCircle,
-  Bell,
   User,
 } from "../../icons";
 
+// Sidebar links
 const navigation = [
   {
-    name: " Home",
+    name: "Home",
     path: "/",
     icon: House,
   },
   {
-    name: " Requests",
+    name: "Requests",
     path: "/requests",
     icon: BookOpen,
   },
   {
-    name: " Add Request",
+    name: "Add Request",
     path: "/add-request",
     icon: PlusCircle,
   },
   {
-    name: " Activity",
-    path: "/activity",
-    icon: Bell,
-  },
-  {
-    name: " Profile",
+    name: "Profile",
     path: "/profile",
     icon: User,
   },
@@ -39,6 +36,7 @@ const navigation = [
 function Sidebar() {
   return (
     <aside className="sidebar">
+      {/* App branding */}
       <div className="sidebar-brand">
         <span className="sidebar-brand-icon">🙏</span>
 
@@ -50,6 +48,7 @@ function Sidebar() {
         </div>
       </div>
 
+      {/* Navigation links */}
       <nav
         className="sidebar-navigation"
         aria-label="Main navigation"
@@ -68,9 +67,7 @@ function Sidebar() {
                   : "sidebar-link"
               }
             >
-              <Icon size={20
-              } />
-
+              <Icon size={20} />
               <span>{item.name}</span>
             </NavLink>
           );
