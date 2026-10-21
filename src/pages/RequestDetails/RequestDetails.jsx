@@ -1,10 +1,187 @@
-function requestDetails() {
-    return (
-        <section> 
-            <h1>Details</h1>
-            <h1>View Prayer Request</h1>
-        </section>
-    );
+
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
+
+// Supabase connection
+import { supabase } from "../../lib/supabaseClient";
+
+// Styles for the page
+import "./RequestDetails.css";
+
+function RequestDetails() {
+  // Pulls requestId from the URL
+  const { requestId } = useParams();
+
+  // Stores the request
+  const [request, setRequest] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    // Loads the prayer request
+    async function loadRequest() {
+      setLoading(true);
+      setError("");
+      setRequest(null);
+
+      try {
+        const { data, error: fetchError } = await supabase
+          .from("prayer_requests")
+          .select(`
+            id,
+            title,
+            details,
+            visibility,
+            is_anonymous,
+            status,
+            scripture,
+            prayed_count,
+            created_at,
+            categories (
+              name
+            )
+          `)
+          .eq("id", requestId)
+          .maybeSingle();
+
+        if (!active) return;
+
+        if (fetchError) {
+          console.error("Unable to load request:", fetchError);
+          setError("Unable to load this prayer request.");
+        } else {
+          setRequest(data);
+        }
+      } catch (err) {
+        if (!active) return;
+
+        console.error("Request loading error:", err);
+        setError("Something went wrong while loading the request.");
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadRequest();
+
+    // Stops updates once the user leaves the page
+    return () => {
+      active = false;
+    };
+  }, [requestId]);
+
+  // Formats the date
+  function formatDate(date) {
+    return new Date(date).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  }
+
+  return (
+    <section className="request-details-page">
+      {/* Back navigation */}
+      <Link to="/requests" className="request-details-back">
+        ← Back to Prayer Requests
+      </Link>
+
+      {/* Loading message */}
+      {loading && (
+        <p className="request-details-message" role="status">
+          Loading prayer request...
+        </p>
+      )}
+
+      {/* Error message */}
+      {!loading && error && (
+        <div className="request-details-error" role="alert">
+          <p>{error}</p>
+        </div>
+      )}
+
+      {/* Request not found */}
+      {!loading && !error && !request && (
+        <div className="request-details-empty">
+          <h2>Request Not Found</h2>
+
+          <p>
+            This prayer request does not exist or is not available
+            to your account.
+          </p>
+
+          <Link to="/requests">
+            Return to Prayer Requests
+          </Link>
+        </div>
+      )}
+
+      {/* Selected prayer request */}
+      {!loading && !error && request && (
+        <article className="request-details-card">
+          {/* Category and status */}
+          <div className="request-details-top">
+            <span className="request-details-category">
+              {request.categories?.name || "Other"}
+            </span>
+
+            <span className="request-details-status">
+              {request.status}
+            </span>
+          </div>
+
+          {/* Request title */}
+          <h1 className="request-details-title">
+            {request.title}
+          </h1>
+
+          {/* Request information */}
+          <div className="request-details-meta">
+            <span>{formatDate(request.created_at)}</span>
+
+            <span>
+              {request.visibility === "private"
+                ? "Private Request"
+                : "Public Request"}
+            </span>
+
+            {request.is_anonymous && (
+              <span>Posted anonymously</span>
+            )}
+          </div>
+
+          {/* Prayer details */}
+          <div className="request-details-content">
+            <h2>Prayer Details</h2>
+
+            <p>{request.details}</p>
+          </div>
+
+          {/* Optional scripture */}
+          {request.scripture && (
+            <div className="request-details-scripture">
+              <p className="request-details-scripture-label">
+                SCRIPTURE
+              </p>
+
+              <p>{request.scripture}</p>
+            </div>
+          )}
+
+          {/* Prayer count */}
+          <div className="request-details-footer">
+            <span className="request-details-prayer-count">
+              🙏 {request.prayed_count} prayers
+            </span>
+          </div>
+        </article>
+      )}
+    </section>
+  );
 }
 
-export default requestDetails;
+export default RequestDetails;
