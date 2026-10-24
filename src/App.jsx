@@ -4,6 +4,9 @@ import { Route, Routes } from 'react-router';
 // Main application layout
 import AppLayout from './components/layout/AppLayout.jsx';
 
+// Protects pages that require login
+import ProtectedRoute from './components/auth/ProtectedRoute.jsx';
+
 // Application pages
 import Home from './pages/Home/Home.jsx';
 import Login from './pages/Login/Login.jsx';
@@ -24,26 +27,31 @@ function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
 
-      {/* Main application pages */}
-      <Route element={<AppLayout />}>
+      {/* Checks if the user is logged in */}
+      <Route element={<ProtectedRoute />}>
 
-        {/* Dashboard */}
-        <Route index element={<Home />} />
+        {/* Main application pages */}
+        <Route element={<AppLayout />}>
 
-        {/* Prayer requests */}
-        <Route path="/requests" element={<Requests />} />
+          {/* Dashboard */}
+          <Route index element={<Home />} />
 
-        {/* Individual prayer request */}
-        <Route
-          path="/requests/:requestId"
-          element={<RequestDetails />}
-        />
+          {/* Prayer requests */}
+          <Route path="/requests" element={<Requests />} />
 
-        {/* Add a prayer request */}
-        <Route path="/add-request" element={<AddRequest />} />
+          {/* Individual prayer request */}
+          <Route
+            path="/requests/:requestId"
+            element={<RequestDetails />}
+          />
 
-        {/* User profile */}
-        <Route path="/profile" element={<Profile />} />
+          {/* Add a prayer request */}
+          <Route path="/add-request" element={<AddRequest />} />
+
+          {/* User profile */}
+          <Route path="/profile" element={<Profile />} />
+
+        </Route>
 
       </Route>
 
