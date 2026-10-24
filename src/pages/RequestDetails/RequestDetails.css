@@ -119,11 +119,13 @@
   overflow-wrap: anywhere;
 }
 
-/* Prayer count */
+/* Prayer count and button */
 .request-details-footer {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-md);
   margin-top: var(--space-xl);
   padding-top: var(--space-md);
   border-top: 1px solid var(--color-border);
@@ -133,6 +135,50 @@
   color: var(--color-primary-dark);
   font-size: 0.95rem;
   font-weight: 600;
+}
+
+.request-details-pray-button {
+  padding: 10px 20px;
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary);
+  color: white;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.request-details-pray-button:hover:not(:disabled) {
+  background-color: var(--color-primary-dark);
+}
+
+.request-details-pray-button:focus-visible {
+  outline: 5px solid var(--color-primary-dark);
+  outline-offset: 3px;
+}
+
+.request-details-pray-button.is-prayed {
+  background-color: var(--color-surface-alt);
+  color: var(--color-primary-dark);
+  border-color: var(--color-border);
+}
+
+.request-details-pray-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.request-details-prayer-message {
+  margin: var(--space-md) 0 0;
+  color: var(--color-primary-dark);
+  font-size: 0.9rem;
+}
+
+.request-details-prayer-error {
+  margin: var(--space-md) 0 0;
+  color: var(--color-danger, #a45d57);
+  font-size: 0.9rem;
 }
 
 /* Loading and error messages */
@@ -182,5 +228,14 @@
 
   .request-details-scripture {
     padding: var(--space-md);
+  }
+
+  .request-details-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .request-details-pray-button {
+    width: 100%;
   }
 }

@@ -17,14 +17,25 @@ function RequestDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Tracks the user's prayer
+  const [hasPrayed, setHasPrayed] = useState(false);
+  const [prayerReady, setPrayerReady] = useState(false);
+  const [submittingPrayer, setSubmittingPrayer] = useState(false);
+  const [prayerError, setPrayerError] = useState("");
+  const [prayerMessage, setPrayerMessage] = useState("");
+
   useEffect(() => {
     let active = true;
 
-    // Loads the prayer request
+    // Loads the prayer request and user's prayer status
     async function loadRequest() {
       setLoading(true);
       setError("");
       setRequest(null);
+      setHasPrayed(false);
+      setPrayerReady(false);
+      setPrayerError("");
+      setPrayerMessage("");
 
       try {
         const { data, error: fetchError } = await supabase
@@ -51,9 +62,42 @@ function RequestDetails() {
         if (fetchError) {
           console.error("Unable to load request:", fetchError);
           setError("Unable to load this prayer request.");
-        } else {
-          setRequest(data);
+          return;
         }
+
+        setRequest(data);
+
+        if (!data) return;
+
+        // Checks if this user already prayed
+        const { data: userData, error: userError } =
+          await supabase.auth.getUser();
+
+        if (!active) return;
+
+        if (userError || !userData.user) {
+          setPrayerError("Please log in to pray for this request.");
+          return;
+        }
+
+        const { data: interaction, error: interactionError } =
+          await supabase
+            .from("prayer_interactions")
+            .select("id")
+            .eq("request_id", requestId)
+            .eq("user_id", userData.user.id)
+            .maybeSingle();
+
+        if (!active) return;
+
+        if (interactionError) {
+          console.error("Unable to check prayer:", interactionError);
+          setPrayerError("Unable to check your prayer status.");
+          return;
+        }
+
+        setHasPrayed(Boolean(interaction));
+        setPrayerReady(true);
       } catch (err) {
         if (!active) return;
 
@@ -73,6 +117,84 @@ function RequestDetails() {
       active = false;
     };
   }, [requestId]);
+
+  // Refreshes the count after a prayer
+  async function refreshPrayerCount() {
+    const { data, error: countError } = await supabase
+      .from("prayer_requests")
+      .select("prayed_count")
+      .eq("id", requestId)
+      .single();
+
+    if (countError) {
+      console.error("Unable to refresh prayer count:", countError);
+      setPrayerError("Prayer recorded, but the count could not refresh.");
+      return;
+    }
+
+    setRequest((current) =>
+      current?.id === requestId
+        ? { ...current, prayed_count: data.prayed_count }
+        : current
+    );
+  }
+
+  // Records the user's prayer
+  async function handlePray() {
+    if (
+      !request ||
+      !prayerReady ||
+      hasPrayed ||
+      submittingPrayer ||
+      request.status !== "active"
+    ) {
+      return;
+    }
+
+    setSubmittingPrayer(true);
+    setPrayerError("");
+    setPrayerMessage("");
+
+    try {
+      const { data: userData, error: userError } =
+        await supabase.auth.getUser();
+
+      if (userError || !userData.user) {
+        setPrayerError("Please log in to pray for this request.");
+        return;
+      }
+
+      const { error: insertError } = await supabase
+        .from("prayer_interactions")
+        .insert({
+          request_id: requestId,
+          user_id: userData.user.id,
+        });
+
+      if (insertError) {
+        // The database prevents duplicate prayers
+        if (insertError.code === "23505") {
+          setHasPrayed(true);
+          setPrayerMessage("You've already prayed for this request.");
+          await refreshPrayerCount();
+          return;
+        }
+
+        console.error("Unable to record prayer:", insertError);
+        setPrayerError("Unable to record your prayer. Please try again.");
+        return;
+      }
+
+      setHasPrayed(true);
+      setPrayerMessage("Thank you for praying!");
+      await refreshPrayerCount();
+    } catch (err) {
+      console.error("Prayer submission error:", err);
+      setPrayerError("Something went wrong. Please try again.");
+    } finally {
+      setSubmittingPrayer(false);
+    }
+  }
 
   // Formats the date
   function formatDate(date) {
@@ -172,12 +294,44 @@ function RequestDetails() {
             </div>
           )}
 
-          {/* Prayer count */}
+          {/* Prayer count and action */}
           <div className="request-details-footer">
             <span className="request-details-prayer-count">
-              🙏 {request.prayed_count} prayers
+              🙏 {request.prayed_count ?? 0} prayers
             </span>
+
+            <button
+              type="button"
+              className={`request-details-pray-button${
+                hasPrayed ? " is-prayed" : ""
+              }`}
+              onClick={handlePray}
+              disabled={
+                !prayerReady ||
+                hasPrayed ||
+                submittingPrayer ||
+                request.status !== "active"
+              }
+            >
+              {submittingPrayer
+                ? "Recording..."
+                : hasPrayed
+                  ? "✓ Prayed"
+                  : "🙏 I Prayed"}
+            </button>
           </div>
+
+          {prayerMessage && (
+            <p className="request-details-prayer-message" role="status">
+              {prayerMessage}
+            </p>
+          )}
+
+          {prayerError && (
+            <p className="request-details-prayer-error" role="alert">
+              {prayerError}
+            </p>
+          )}
         </article>
       )}
     </section>
