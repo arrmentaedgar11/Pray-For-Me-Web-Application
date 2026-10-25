@@ -1,10 +1,453 @@
+
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { supabase } from "../../lib/supabaseClient";
+import "./Profile.css";
+
 function Profile() {
-    return (
-        <section> 
-            <h1>Profile</h1>
-            <h1>Manage Profile</h1>
-        </section>
+  const [profile, setProfile] = useState(null);
+  const [email, setEmail] = useState("");
+  const [requests, setRequests] = useState([]);
+  const [prayersGiven, setPrayersGiven] = useState(0);
+  const [activeTab, setActiveTab] = useState("overview");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Tracks request updates
+  const [savingRequestId, setSavingRequestId] = useState(null);
+  const [actionError, setActionError] = useState("");
+  const [actionMessage, setActionMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    // Loads the signed-in user's profile and activity
+    async function loadProfile() {
+      setLoading(true);
+      setError("");
+
+      try {
+        const { data: userData, error: userError } =
+          await supabase.auth.getUser();
+
+        if (userError || !userData.user) {
+          throw new Error("Unable to find your account.");
+        }
+
+        const user = userData.user;
+
+        const [profileResult, requestsResult, prayersResult] =
+          await Promise.all([
+            supabase
+              .from("profiles")
+              .select("display_name, bio, created_at")
+              .eq("id", user.id)
+              .single(),
+
+            supabase
+              .from("prayer_requests")
+              .select(
+                "id, title, details, visibility, status, prayed_count, created_at"
+              )
+              .eq("user_id", user.id)
+              .order("created_at", { ascending: false }),
+
+            supabase
+              .from("prayer_interactions")
+              .select("*", { count: "exact", head: true })
+              .eq("user_id", user.id),
+          ]);
+
+        if (!active) return;
+
+        if (
+          profileResult.error ||
+          requestsResult.error ||
+          prayersResult.error
+        ) {
+          throw new Error("Unable to load your profile information.");
+        }
+
+        setProfile(profileResult.data);
+        setEmail(user.email ?? "");
+        setRequests(requestsResult.data ?? []);
+        setPrayersGiven(prayersResult.count ?? 0);
+      } catch (err) {
+        if (!active) return;
+
+        console.error("Unable to load profile:", err);
+        setError(err.message || "Something went wrong.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadProfile();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Marks an active request as answered
+  async function handleMarkAnswered(requestId) {
+    if (savingRequestId !== null) return;
+
+    const selectedRequest = requests.find(
+      (request) => request.id === requestId
     );
+
+    if (!selectedRequest || selectedRequest.status !== "active") return;
+
+    setSavingRequestId(requestId);
+    setActionError("");
+    setActionMessage("");
+
+    try {
+      const { data: userData, error: userError } =
+        await supabase.auth.getUser();
+
+      if (userError || !userData.user) {
+        setActionError("Please log in to manage your requests.");
+        return;
+      }
+
+      const { data, error: updateError } = await supabase
+        .from("prayer_requests")
+        .update({ status: "answered" })
+        .eq("id", requestId)
+        .eq("user_id", userData.user.id)
+        .eq("status", "active")
+        .select("id, status, answered_at")
+        .maybeSingle();
+
+      if (updateError) {
+        console.error("Unable to update request:", updateError);
+        setActionError("Unable to update the request. Please try again.");
+        return;
+      }
+
+      if (!data || data.status !== "answered" || !data.answered_at) {
+        setActionError(
+          "The request could not be marked as answered."
+        );
+        return;
+      }
+
+      // Updates the list and summary without a refresh
+      setRequests((previous) =>
+        previous.map((request) =>
+          request.id === requestId
+            ? { ...request, status: data.status }
+            : request
+        )
+      );
+
+      setActionMessage("Your prayer request was marked as answered.");
+    } catch (err) {
+      console.error("Request update error:", err);
+      setActionError("Something went wrong. Please try again.");
+    } finally {
+      setSavingRequestId(null);
+    }
+  }
+
+  // Formats dates on the profile
+  function formatDate(date) {
+    if (!date) return "Not available";
+
+    return new Date(date).toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    });
+  }
+
+  function getInitials(name) {
+    if (!name?.trim()) return "U";
+
+    return name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join("");
+  }
+
+  const displayName = profile?.display_name || "Community Member";
+  const answeredCount = requests.filter(
+    (request) => request.status === "answered"
+  ).length;
+  const archivedCount = requests.filter(
+    (request) => request.status === "archived"
+  ).length;
+
+  if (loading) {
+    return (
+      <section className="profile-page">
+        <p role="status">Loading your profile...</p>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="profile-page">
+        <p className="profile-error" role="alert">{error}</p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="profile-page">
+      <div className="profile-heading">
+        <h1>Profile</h1>
+        <p>View and manage your profile and prayer activity.</p>
+      </div>
+
+      <div className="profile-layout">
+        <div className="profile-main">
+          {/* User information */}
+          <div className="profile-card profile-user-card">
+            <div className="profile-avatar">
+              {getInitials(displayName)}
+            </div>
+
+            <div className="profile-user-details">
+              <h2>{displayName}</h2>
+              <p>{profile?.bio || "Faithfully praying together."}</p>
+              <span>{email}</span>
+              <span>Member since {formatDate(profile?.created_at)}</span>
+            </div>
+          </div>
+
+          {/* Profile navigation */}
+          <div className="profile-tabs" role="tablist" aria-label="Profile sections">
+            <button
+              type="button"
+              role="tab"
+              id="profile-tab-overview"
+              aria-selected={activeTab === "overview"}
+              aria-controls="profile-panel"
+              className={activeTab === "overview" ? "active" : ""}
+              onClick={() => setActiveTab("overview")}
+            >
+              Overview
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              id="profile-tab-requests"
+              aria-selected={activeTab === "requests"}
+              aria-controls="profile-panel"
+              className={activeTab === "requests" ? "active" : ""}
+              onClick={() => setActiveTab("requests")}
+            >
+              My Requests
+            </button>
+          </div>
+
+          <div
+            id="profile-panel"
+            role="tabpanel"
+            aria-labelledby={
+              activeTab === "overview"
+                ? "profile-tab-overview"
+                : "profile-tab-requests"
+            }
+          >
+            {activeTab === "overview" && (
+              <>
+                {/* Real prayer statistics */}
+                <div className="profile-card">
+                  <h2 className="profile-section-title">
+                    My Prayer Summary
+                  </h2>
+
+                  <div className="profile-stats">
+                    <div className="profile-stat">
+                      <span className="profile-stat-icon">🙏</span>
+                      <strong>{requests.length}</strong>
+                      <span>Requests Created</span>
+                    </div>
+
+                    <div className="profile-stat">
+                      <span className="profile-stat-icon">♡</span>
+                      <strong>{prayersGiven}</strong>
+                      <span>Prayers Offered</span>
+                    </div>
+
+                    <div className="profile-stat">
+                      <span className="profile-stat-icon">✓</span>
+                      <strong>{answeredCount}</strong>
+                      <span>Answered Prayers</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="profile-card profile-recent">
+                  <div className="profile-section-heading">
+                    <h2 className="profile-section-title">
+                      My Recent Requests
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("requests")}
+                    >
+                      View all
+                    </button>
+                  </div>
+
+                  {requests.length === 0 ? (
+                    <p className="profile-muted">
+                      You haven't submitted any prayer requests yet.
+                    </p>
+                  ) : (
+                    requests.slice(0, 3).map((request) => (
+                      <Link
+                        key={request.id}
+                        to={`/requests/${request.id}`}
+                        className="profile-recent-item"
+                      >
+                        <span>{request.title}</span>
+                        <span>{formatDate(request.created_at)}</span>
+                      </Link>
+                    ))
+                  )}
+                </div>
+              </>
+            )}
+
+            {activeTab === "requests" && (
+              <div className="profile-card">
+                <div className="profile-section-heading">
+                  <div>
+                    <h2 className="profile-section-title">My Requests</h2>
+                    <p className="profile-muted">
+                      View the prayer requests you've shared.
+                    </p>
+                  </div>
+
+                  <Link to="/add-request" className="profile-add-link">
+                    + Add Request
+                  </Link>
+                </div>
+
+                {/* Request update feedback */}
+                {actionMessage && (
+                  <p className="profile-action-success" role="status">
+                    {actionMessage}
+                  </p>
+                )}
+
+                {actionError && (
+                  <p className="profile-action-error" role="alert">
+                    {actionError}
+                  </p>
+                )}
+
+                {requests.length === 0 ? (
+                  <p className="profile-muted">
+                    You haven't created any prayer requests yet.
+                  </p>
+                ) : (
+                  <div className="profile-requests-list">
+                    {requests.map((request) => (
+                      <div className="profile-request-item" key={request.id}>
+                        <div className="profile-request-information">
+                          <div className="profile-request-heading">
+                            <h3>{request.title}</h3>
+                            <span
+                              className={`profile-status profile-status-${request.status}`}
+                            >
+                              {request.status}
+                            </span>
+                          </div>
+
+                          <p>{request.details}</p>
+
+                          <div className="profile-request-meta">
+                            <span>{formatDate(request.created_at)}</span>
+                            <span>
+                              {request.visibility === "private"
+                                ? "Private"
+                                : "Public"}
+                            </span>
+                            <span>
+                              🙏 {request.prayed_count ?? 0} prayers
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Request management actions */}
+                        <div className="profile-request-actions">
+                          <Link
+                            to={`/requests/${request.id}`}
+                            className="profile-view-link"
+                          >
+                            View Request
+                          </Link>
+
+                          {request.status === "active" && (
+                            <button
+                              type="button"
+                              className="profile-answer-button"
+                              disabled={savingRequestId !== null}
+                              onClick={() => handleMarkAnswered(request.id)}
+                            >
+                              {savingRequestId === request.id
+                                ? "Saving..."
+                                : "Mark as Answered"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right sidebar */}
+        <aside className="profile-sidebar">
+          <div className="profile-card">
+            <h2 className="profile-section-title">About You</h2>
+
+            <div className="profile-about-item">
+              <strong>Display Name</strong>
+              <span>{displayName}</span>
+            </div>
+
+            <div className="profile-about-item">
+              <strong>Email</strong>
+              <span>{email}</span>
+            </div>
+
+            <div className="profile-about-item">
+              <strong>Member Since</strong>
+              <span>{formatDate(profile?.created_at)}</span>
+            </div>
+
+            <div className="profile-about-item">
+              <strong>Bio</strong>
+              <span>{profile?.bio || "No bio added yet."}</span>
+            </div>
+          </div>
+
+          <div className="profile-card profile-archive-card">
+            <h2 className="profile-section-title">Archived Requests</h2>
+            <strong>{archivedCount}</strong>
+            <p className="profile-muted">
+              Requests currently marked as archived.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  );
 }
 
 export default Profile;
