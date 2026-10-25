@@ -211,6 +211,168 @@
   font-weight: 600;
 }
 
+/* Comments section */
+.request-details-comments {
+  margin-top: var(--space-xl);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--color-border);
+}
+
+.request-details-comments-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.request-details-comments-header h2 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.request-details-comments-sort {
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+/* Comment input */
+.request-details-comment-form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.request-details-comment-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: var(--color-surface-alt);
+  color: var(--color-primary-dark);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.request-details-comment-input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.request-details-comment-input::placeholder {
+  color: var(--color-text-light);
+}
+
+.request-details-comment-input:focus-visible,
+.request-details-comments-sort:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.request-details-comment-submit {
+  height: 46px;
+  padding: 0 22px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary);
+  color: white;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.request-details-comment-submit:hover:not(:disabled) {
+  background-color: var(--color-primary-dark);
+}
+
+.request-details-comment-submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Displayed comments */
+.request-details-comments-list {
+  border-top: 1px solid var(--color-border);
+}
+
+.request-details-comment-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-lg) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.request-details-comment-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.request-details-comment-author {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin-bottom: var(--space-sm);
+}
+
+.request-details-comment-author strong {
+  color: var(--color-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.request-details-comment-author time {
+  color: var(--color-text-light);
+  font-size: 0.8rem;
+}
+
+.request-details-comment-body p {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.9rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.request-details-comments-note {
+  margin: var(--space-md) 0;
+  color: var(--color-text-light);
+  font-size: 0.9rem;
+}
+
+.request-details-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Mobile layout */
 @media (max-width: 640px) {
   .request-details-page {
@@ -237,5 +399,31 @@
 
   .request-details-pray-button {
     width: 100%;
+  }
+
+  .request-details-comments-header {
+    align-items: flex-start;
+  }
+
+  .request-details-comment-form {
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+
+  .request-details-comment-input {
+    flex-basis: calc(100% - 60px);
+  }
+
+  .request-details-comment-submit {
+    margin-left: auto;
+  }
+
+  .request-details-comment-item {
+    gap: var(--space-sm);
+  }
+
+  .request-details-comment-avatar {
+    width: 38px;
+    height: 38px;
   }
 }

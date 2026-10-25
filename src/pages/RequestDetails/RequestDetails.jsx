@@ -24,6 +24,16 @@ function RequestDetails() {
   const [prayerError, setPrayerError] = useState("");
   const [prayerMessage, setPrayerMessage] = useState("");
 
+  // Tracks comments
+  const [comments, setComments] = useState([]);
+  const [currentUserId, setCurrentUserId] = useState(null);
+  const [commentsLoading, setCommentsLoading] = useState(true);
+  const [commentsError, setCommentsError] = useState("");
+  const [commentText, setCommentText] = useState("");
+  const [submittingComment, setSubmittingComment] = useState(false);
+  const [commentMessage, setCommentMessage] = useState("");
+  const [commentSort, setCommentSort] = useState("newest");
+
   useEffect(() => {
     let active = true;
 
@@ -36,6 +46,7 @@ function RequestDetails() {
       setPrayerReady(false);
       setPrayerError("");
       setPrayerMessage("");
+      setCurrentUserId(null);
 
       try {
         const { data, error: fetchError } = await supabase
@@ -80,6 +91,8 @@ function RequestDetails() {
           return;
         }
 
+        setCurrentUserId(userData.user.id);
+
         const { data: interaction, error: interactionError } =
           await supabase
             .from("prayer_interactions")
@@ -112,7 +125,51 @@ function RequestDetails() {
 
     loadRequest();
 
-    // Stops updates once the user leaves the page
+    return () => {
+      active = false;
+    };
+  }, [requestId]);
+
+  useEffect(() => {
+    let active = true;
+
+    // Loads comments and author names
+    async function loadComments() {
+      setComments([]);
+      setCommentsLoading(true);
+      setCommentsError("");
+      setCommentMessage("");
+      setCommentText("");
+
+      const { data, error: fetchError } = await supabase
+        .from("prayer_comments")
+        .select(`
+          id,
+          request_id,
+          user_id,
+          content,
+          created_at,
+          profiles (
+            display_name
+          )
+        `)
+        .eq("request_id", requestId)
+        .order("created_at", { ascending: false });
+
+      if (!active) return;
+
+      if (fetchError) {
+        console.error("Unable to load comments:", fetchError);
+        setCommentsError("Unable to load comments.");
+      } else {
+        setComments(data ?? []);
+      }
+
+      setCommentsLoading(false);
+    }
+
+    loadComments();
+
     return () => {
       active = false;
     };
@@ -172,7 +229,6 @@ function RequestDetails() {
         });
 
       if (insertError) {
-        // The database prevents duplicate prayers
         if (insertError.code === "23505") {
           setHasPrayed(true);
           setPrayerMessage("You've already prayed for this request.");
@@ -196,7 +252,76 @@ function RequestDetails() {
     }
   }
 
-  // Formats the date
+  // Saves a new comment
+  async function handleCommentSubmit(event) {
+    event.preventDefault();
+
+    const content = commentText.trim();
+
+    if (
+      !request ||
+      submittingComment ||
+      request.status !== "active"
+    ) {
+      return;
+    }
+
+    setCommentsError("");
+    setCommentMessage("");
+
+    if (!content || content.length > 1000) {
+      setCommentsError("Comments must be between 1 and 1000 characters.");
+      return;
+    }
+
+    setSubmittingComment(true);
+
+    try {
+      const { data: userData, error: userError } =
+        await supabase.auth.getUser();
+
+      if (userError || !userData.user) {
+        setCommentsError("Please log in to post a comment.");
+        return;
+      }
+
+      const { data, error: insertError } = await supabase
+        .from("prayer_comments")
+        .insert({
+          request_id: request.id,
+          user_id: userData.user.id,
+          content,
+        })
+        .select(`
+          id,
+          request_id,
+          user_id,
+          content,
+          created_at,
+          profiles (
+            display_name
+          )
+        `)
+        .single();
+
+      if (insertError) {
+        console.error("Unable to post comment:", insertError);
+        setCommentsError("Unable to post your comment. Please try again.");
+        return;
+      }
+
+      setComments((previous) => [data, ...previous]);
+      setCommentText("");
+      setCommentMessage("Your comment was posted.");
+    } catch (err) {
+      console.error("Comment submission error:", err);
+      setCommentsError("Something went wrong. Please try again.");
+    } finally {
+      setSubmittingComment(false);
+    }
+  }
+
+  // Formats the request date
   function formatDate(date) {
     return new Date(date).toLocaleDateString("en-US", {
       year: "numeric",
@@ -204,6 +329,37 @@ function RequestDetails() {
       day: "numeric",
     });
   }
+
+  // Formats comment timestamps
+  function formatCommentDate(date) {
+    return new Date(date).toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  }
+
+  // Gets initials from a display name
+  function getInitials(name) {
+    if (!name?.trim()) return "CM";
+
+    return name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join("");
+  }
+
+  const sortedComments = [...comments].sort((a, b) => {
+    const difference =
+      new Date(b.created_at).getTime() -
+      new Date(a.created_at).getTime();
+
+    return commentSort === "newest" ? difference : -difference;
+  });
 
   return (
     <section className="request-details-page">
@@ -332,6 +488,123 @@ function RequestDetails() {
               {prayerError}
             </p>
           )}
+
+          {/* Comments */}
+          <section className="request-details-comments">
+            <div className="request-details-comments-header">
+              <h2>Comments ({comments.length})</h2>
+
+              <select
+                aria-label="Sort comments"
+                value={commentSort}
+                onChange={(event) => setCommentSort(event.target.value)}
+                className="request-details-comments-sort"
+              >
+                <option value="newest">Newest</option>
+                <option value="oldest">Oldest</option>
+              </select>
+            </div>
+
+            {/* Comment form */}
+            <form
+              className="request-details-comment-form"
+              onSubmit={handleCommentSubmit}
+            >
+              <div className="request-details-comment-avatar">
+                {currentUserId ? "You" : "?"}
+              </div>
+
+              <label
+                htmlFor="prayer-comment"
+                className="request-details-visually-hidden"
+              >
+                Write a comment
+              </label>
+
+              <input
+                id="prayer-comment"
+                type="text"
+                maxLength={1000}
+                value={commentText}
+                onChange={(event) => setCommentText(event.target.value)}
+                placeholder="Write a comment..."
+                disabled={submittingComment || request.status !== "active"}
+                className="request-details-comment-input"
+              />
+
+              <button
+                type="submit"
+                className="request-details-comment-submit"
+                disabled={
+                  submittingComment ||
+                  !commentText.trim() ||
+                  request.status !== "active"
+                }
+              >
+                {submittingComment ? "Posting..." : "Post"}
+              </button>
+            </form>
+
+            {request.status !== "active" && (
+              <p className="request-details-comments-note">
+                Comments are closed for this request.
+              </p>
+            )}
+
+            {commentMessage && (
+              <p className="request-details-prayer-message" role="status">
+                {commentMessage}
+              </p>
+            )}
+
+            {commentsError && (
+              <p className="request-details-prayer-error" role="alert">
+                {commentsError}
+              </p>
+            )}
+
+            {/* Comment list */}
+            {commentsLoading ? (
+              <p className="request-details-comments-note" role="status">
+                Loading comments...
+              </p>
+            ) : sortedComments.length === 0 ? (
+              <p className="request-details-comments-note">
+                No comments yet. Be the first to share encouragement.
+              </p>
+            ) : (
+              <div className="request-details-comments-list">
+                {sortedComments.map((comment) => {
+                  const authorName =
+                    comment.profiles?.display_name?.trim() ||
+                    "Community Member";
+
+                  return (
+                    <div
+                      key={comment.id}
+                      className="request-details-comment-item"
+                    >
+                      <div className="request-details-comment-avatar">
+                        {getInitials(authorName)}
+                      </div>
+
+                      <div className="request-details-comment-body">
+                        <div className="request-details-comment-author">
+                          <strong>{authorName}</strong>
+
+                          <time dateTime={comment.created_at}>
+                            {formatCommentDate(comment.created_at)}
+                          </time>
+                        </div>
+
+                        <p>{comment.content}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </article>
       )}
     </section>
