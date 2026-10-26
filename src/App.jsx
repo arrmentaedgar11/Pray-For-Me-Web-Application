@@ -1,27 +1,27 @@
 
-import { Route, Routes } from 'react-router';
+import { Route, Routes } from "react-router";
 
 // Main application layout
-import AppLayout from './components/layout/AppLayout.jsx';
+import AppLayout from "./components/layout/AppLayout.jsx";
 
 // Protects pages that require login
-import ProtectedRoute from './components/auth/ProtectedRoute.jsx';
+import ProtectedRoute from "./components/auth/ProtectedRoute.jsx";
 
 // Application pages
-import Home from './pages/Home/Home.jsx';
-import Login from './pages/Login/Login.jsx';
-import Register from './pages/Register/Register.jsx';
-import ForgotPassword from './pages/ForgotPassword/ForgotPassword.jsx';
-import Requests from './pages/Requests/Requests.jsx';
-import RequestDetails from './pages/RequestDetails/RequestDetails.jsx';
-import AddRequest from './pages/AddRequest/AddRequest.jsx';
-import Profile from './pages/Profile/Profile.jsx';
-import NotFound from './pages/NotFound/NotFound.jsx';
+import Home from "./pages/Home/Home.jsx";
+import Login from "./pages/Login/Login.jsx";
+import Register from "./pages/Register/Register.jsx";
+import ForgotPassword from "./pages/ForgotPassword/ForgotPassword.jsx";
+import Requests from "./pages/Requests/Requests.jsx";
+import RequestDetails from "./pages/RequestDetails/RequestDetails.jsx";
+import AddRequest from "./pages/AddRequest/AddRequest.jsx";
+import EditRequest from "./pages/EditRequest/EditRequest.jsx";
+import Profile from "./pages/Profile/Profile.jsx";
+import NotFound from "./pages/NotFound/NotFound.jsx";
 
 function App() {
   return (
     <Routes>
-
       {/* Login and registration pages */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -29,10 +29,8 @@ function App() {
 
       {/* Checks if the user is logged in */}
       <Route element={<ProtectedRoute />}>
-
         {/* Main application pages */}
         <Route element={<AppLayout />}>
-
           {/* Dashboard */}
           <Route index element={<Home />} />
 
@@ -48,16 +46,19 @@ function App() {
           {/* Add a prayer request */}
           <Route path="/add-request" element={<AddRequest />} />
 
+          {/* Edit an existing prayer request */}
+          <Route
+            path="/requests/:requestId/edit"
+            element={<EditRequest />}
+          />
+
           {/* User profile */}
           <Route path="/profile" element={<Profile />} />
-
         </Route>
-
       </Route>
 
       {/* 404 page */}
       <Route path="*" element={<NotFound />} />
-
     </Routes>
   );
 }

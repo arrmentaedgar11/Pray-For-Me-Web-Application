@@ -217,7 +217,7 @@
   font-size: 0.8rem;
 }
 
-/* My Requests */
+/* My Requests and Saved Requests */
 .profile-requests-list {
   display: flex;
   flex-direction: column;
@@ -281,7 +281,8 @@
 }
 
 .profile-add-link,
-.profile-view-link {
+.profile-view-link,
+.profile-edit-link {
   color: var(--color-primary-dark);
   font-size: 0.85rem;
   font-weight: 600;
@@ -294,8 +295,28 @@
   border-radius: var(--radius-md);
 }
 
-.profile-view-link {
+.profile-view-link,
+.profile-edit-link {
   flex-shrink: 0;
+}
+
+.profile-edit-link {
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  text-align: center;
+}
+
+.profile-edit-link:hover {
+  background-color: var(--color-surface-alt);
+}
+
+.profile-edit-link:focus-visible,
+.profile-view-link:focus-visible,
+.profile-add-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
 }
 
 /* About You */
@@ -381,6 +402,111 @@
   font-size: 0.9rem;
 }
 
+/* Delete request action */
+.profile-delete-button {
+  padding: 8px 12px;
+  border: 1px solid rgba(164, 93, 87, 0.4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-danger, #a45d57);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-delete-button:hover:not(:disabled) {
+  background-color: rgba(164, 93, 87, 0.08);
+}
+
+.profile-delete-button:focus-visible {
+  outline: 2px solid var(--color-danger, #a45d57);
+  outline-offset: 3px;
+}
+
+.profile-delete-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Delete confirmation panel */
+.profile-delete-confirmation {
+  margin: 0 0 var(--space-lg);
+  padding: var(--space-lg);
+  border: 1px solid rgba(164, 93, 87, 0.35);
+  border-radius: var(--radius-md);
+  background-color: rgba(164, 93, 87, 0.05);
+}
+
+.profile-delete-confirmation h4 {
+  margin: 0 0 var(--space-sm);
+  color: var(--color-text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.profile-delete-confirmation p {
+  margin: 0 0 var(--space-md);
+  color: var(--color-text-light);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.profile-delete-confirmation .profile-delete-target {
+  color: var(--color-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.profile-delete-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.profile-delete-cancel,
+.profile-delete-confirm-button {
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-delete-cancel {
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.profile-delete-cancel:hover:not(:disabled) {
+  background-color: var(--color-surface-alt);
+}
+
+.profile-delete-confirm-button {
+  border: 1px solid var(--color-danger, #a45d57);
+  background-color: var(--color-danger, #a45d57);
+  color: white;
+}
+
+.profile-delete-confirm-button:hover:not(:disabled) {
+  filter: brightness(0.9);
+}
+
+.profile-delete-cancel:focus-visible,
+.profile-delete-confirm-button:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+.profile-delete-cancel:disabled,
+.profile-delete-confirm-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 /* Spacing between profile tab sections */
 #profile-panel > .profile-card + .profile-card {
   margin-top: var(--space-lg);
@@ -449,6 +575,19 @@
 
   .profile-request-actions {
     align-items: flex-start;
+    width: 100%;
+  }
+
+  .profile-delete-confirmation {
+    padding: var(--space-md);
+  }
+
+  .profile-delete-confirm-actions {
+    flex-direction: column;
+  }
+
+  .profile-delete-cancel,
+  .profile-delete-confirm-button {
     width: 100%;
   }
 }
