@@ -18,6 +18,11 @@ function Profile() {
   const [actionError, setActionError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
 
+  // Tracks saved prayer requests
+  const [savedRequests, setSavedRequests] = useState([]);
+  const [savedLoading, setSavedLoading] = useState(true);
+  const [savedError, setSavedError] = useState("");
+
   useEffect(() => {
     let active = true;
 
@@ -25,6 +30,8 @@ function Profile() {
     async function loadProfile() {
       setLoading(true);
       setError("");
+      setSavedLoading(true);
+      setSavedError("");
 
       try {
         const { data: userData, error: userError } =
@@ -36,7 +43,7 @@ function Profile() {
 
         const user = userData.user;
 
-        const [profileResult, requestsResult, prayersResult] =
+        const [profileResult, requestsResult, prayersResult, savedResult] =
           await Promise.all([
             supabase
               .from("profiles")
@@ -56,6 +63,29 @@ function Profile() {
               .from("prayer_interactions")
               .select("*", { count: "exact", head: true })
               .eq("user_id", user.id),
+
+            // Loads requests saved by this user
+            supabase
+              .from("saved_requests")
+              .select(`
+                id,
+                request_id,
+                created_at,
+                prayer_requests (
+                  id,
+                  title,
+                  details,
+                  visibility,
+                  status,
+                  prayed_count,
+                  created_at,
+                  categories (
+                    name
+                  )
+                )
+              `)
+              .eq("user_id", user.id)
+              .order("created_at", { ascending: false }),
           ]);
 
         if (!active) return;
@@ -72,13 +102,32 @@ function Profile() {
         setEmail(user.email ?? "");
         setRequests(requestsResult.data ?? []);
         setPrayersGiven(prayersResult.count ?? 0);
+
+        // Keeps the profile usable if saved requests fail to load
+        if (savedResult.error) {
+          console.error(
+            "Unable to load saved requests:",
+            savedResult.error
+          );
+          setSavedRequests([]);
+          setSavedError("Unable to load your saved requests.");
+        } else {
+          setSavedRequests(
+            (savedResult.data ?? []).filter(
+              (saved) => saved.prayer_requests
+            )
+          );
+        }
       } catch (err) {
         if (!active) return;
 
         console.error("Unable to load profile:", err);
         setError(err.message || "Something went wrong.");
       } finally {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          setSavedLoading(false);
+        }
       }
     }
 
@@ -143,6 +192,21 @@ function Profile() {
         )
       );
 
+      // Keeps saved copies in sync if this request was saved
+      setSavedRequests((previous) =>
+        previous.map((saved) =>
+          saved.prayer_requests?.id === requestId
+            ? {
+                ...saved,
+                prayer_requests: {
+                  ...saved.prayer_requests,
+                  status: data.status,
+                },
+              }
+            : saved
+        )
+      );
+
       setActionMessage("Your prayer request was marked as answered.");
     } catch (err) {
       console.error("Request update error:", err);
@@ -175,9 +239,11 @@ function Profile() {
   }
 
   const displayName = profile?.display_name || "Community Member";
+
   const answeredCount = requests.filter(
     (request) => request.status === "answered"
   ).length;
+
   const archivedCount = requests.filter(
     (request) => request.status === "archived"
   ).length;
@@ -222,7 +288,11 @@ function Profile() {
           </div>
 
           {/* Profile navigation */}
-          <div className="profile-tabs" role="tablist" aria-label="Profile sections">
+          <div
+            className="profile-tabs"
+            role="tablist"
+            aria-label="Profile sections"
+          >
             <button
               type="button"
               role="tab"
@@ -246,16 +316,24 @@ function Profile() {
             >
               My Requests
             </button>
+
+            <button
+              type="button"
+              role="tab"
+              id="profile-tab-saved"
+              aria-selected={activeTab === "saved"}
+              aria-controls="profile-panel"
+              className={activeTab === "saved" ? "active" : ""}
+              onClick={() => setActiveTab("saved")}
+            >
+              Saved Requests
+            </button>
           </div>
 
           <div
             id="profile-panel"
             role="tabpanel"
-            aria-labelledby={
-              activeTab === "overview"
-                ? "profile-tab-overview"
-                : "profile-tab-requests"
-            }
+            aria-labelledby={`profile-tab-${activeTab}`}
           >
             {activeTab === "overview" && (
               <>
@@ -283,6 +361,15 @@ function Profile() {
                       <strong>{answeredCount}</strong>
                       <span>Answered Prayers</span>
                     </div>
+
+                    {/* Saved request total */}
+                    <div className="profile-stat">
+                      <span className="profile-stat-icon">♧</span>
+                      <strong>
+                        {savedLoading ? "..." : savedError ? "—" : savedRequests.length}
+                      </strong>
+                      <span>Saved Requests</span>
+                    </div>
                   </div>
                 </div>
 
@@ -291,6 +378,7 @@ function Profile() {
                     <h2 className="profile-section-title">
                       My Recent Requests
                     </h2>
+
                     <button
                       type="button"
                       onClick={() => setActiveTab("requests")}
@@ -323,7 +411,9 @@ function Profile() {
               <div className="profile-card">
                 <div className="profile-section-heading">
                   <div>
-                    <h2 className="profile-section-title">My Requests</h2>
+                    <h2 className="profile-section-title">
+                      My Requests
+                    </h2>
                     <p className="profile-muted">
                       View the prayer requests you've shared.
                     </p>
@@ -354,7 +444,10 @@ function Profile() {
                 ) : (
                   <div className="profile-requests-list">
                     {requests.map((request) => (
-                      <div className="profile-request-item" key={request.id}>
+                      <div
+                        className="profile-request-item"
+                        key={request.id}
+                      >
                         <div className="profile-request-information">
                           <div className="profile-request-heading">
                             <h3>{request.title}</h3>
@@ -368,12 +461,16 @@ function Profile() {
                           <p>{request.details}</p>
 
                           <div className="profile-request-meta">
-                            <span>{formatDate(request.created_at)}</span>
+                            <span>
+                              {formatDate(request.created_at)}
+                            </span>
+
                             <span>
                               {request.visibility === "private"
                                 ? "Private"
                                 : "Public"}
                             </span>
+
                             <span>
                               🙏 {request.prayed_count ?? 0} prayers
                             </span>
@@ -394,7 +491,9 @@ function Profile() {
                               type="button"
                               className="profile-answer-button"
                               disabled={savingRequestId !== null}
-                              onClick={() => handleMarkAnswered(request.id)}
+                              onClick={() =>
+                                handleMarkAnswered(request.id)
+                              }
                             >
                               {savingRequestId === request.id
                                 ? "Saving..."
@@ -408,13 +507,111 @@ function Profile() {
                 )}
               </div>
             )}
+
+            {/* Saved Requests */}
+            {activeTab === "saved" && (
+              <div className="profile-card">
+                <div className="profile-section-heading">
+                  <div>
+                    <h2 className="profile-section-title">
+                      Saved Requests
+                    </h2>
+
+                    <p className="profile-muted">
+                      Prayer requests you've saved to revisit.
+                    </p>
+                  </div>
+                </div>
+
+                {savedLoading ? (
+                  <p className="profile-muted" role="status">
+                    Loading saved requests...
+                  </p>
+                ) : savedError ? (
+                  <p className="profile-action-error" role="alert">
+                    {savedError}
+                  </p>
+                ) : savedRequests.length === 0 ? (
+                  <div className="profile-saved-empty">
+                    <p className="profile-muted">
+                      You haven't saved any prayer requests yet.
+                    </p>
+
+                    <Link
+                      to="/requests"
+                      className="profile-add-link"
+                    >
+                      Browse Prayer Requests
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="profile-requests-list">
+                    {savedRequests.map((saved) => {
+                      const request = saved.prayer_requests;
+
+                      return (
+                        <div
+                          className="profile-request-item"
+                          key={saved.id}
+                        >
+                          <div className="profile-request-information">
+                            <div className="profile-request-heading">
+                              <h3>{request.title}</h3>
+
+                              <span
+                                className={`profile-status profile-status-${request.status}`}
+                              >
+                                {request.status}
+                              </span>
+                            </div>
+
+                            <p>{request.details}</p>
+
+                            <div className="profile-request-meta">
+                              <span>
+                                {request.categories?.name || "Other"}
+                              </span>
+
+                              <span>
+                                {request.visibility === "private"
+                                  ? "Private"
+                                  : "Public"}
+                              </span>
+
+                              <span>
+                                🙏 {request.prayed_count ?? 0} prayers
+                              </span>
+
+                              <span>
+                                Saved {formatDate(saved.created_at)}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="profile-request-actions">
+                            <Link
+                              to={`/requests/${request.id}`}
+                              className="profile-view-link"
+                            >
+                              View Request
+                            </Link>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
         {/* Right sidebar */}
         <aside className="profile-sidebar">
           <div className="profile-card">
-            <h2 className="profile-section-title">About You</h2>
+            <h2 className="profile-section-title">
+              About You
+            </h2>
 
             <div className="profile-about-item">
               <strong>Display Name</strong>
@@ -438,8 +635,12 @@ function Profile() {
           </div>
 
           <div className="profile-card profile-archive-card">
-            <h2 className="profile-section-title">Archived Requests</h2>
+            <h2 className="profile-section-title">
+              Archived Requests
+            </h2>
+
             <strong>{archivedCount}</strong>
+
             <p className="profile-muted">
               Requests currently marked as archived.
             </p>

@@ -1,4 +1,5 @@
 
+
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
@@ -33,6 +34,13 @@ function RequestDetails() {
   const [submittingComment, setSubmittingComment] = useState(false);
   const [commentMessage, setCommentMessage] = useState("");
   const [commentSort, setCommentSort] = useState("newest");
+
+  // Tracks saved requests
+  const [savedId, setSavedId] = useState(null);
+  const [saveReady, setSaveReady] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saveMessage, setSaveMessage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -175,6 +183,59 @@ function RequestDetails() {
     };
   }, [requestId]);
 
+  useEffect(() => {
+    let active = true;
+
+    // Checks if the current request is saved
+    async function loadSavedRequest() {
+      setSavedId(null);
+      setSaveReady(false);
+      setSaveError("");
+      setSaveMessage("");
+
+      try {
+        const { data: userData, error: userError } =
+          await supabase.auth.getUser();
+
+        if (!active) return;
+
+        if (userError || !userData.user) {
+          setSaveError("Please log in to save this request.");
+          return;
+        }
+
+        const { data, error: savedError } = await supabase
+          .from("saved_requests")
+          .select("id")
+          .eq("request_id", requestId)
+          .eq("user_id", userData.user.id)
+          .maybeSingle();
+
+        if (!active) return;
+
+        if (savedError) {
+          console.error("Unable to check saved request:", savedError);
+          setSaveError("Unable to check your saved requests.");
+          return;
+        }
+
+        setSavedId(data?.id ?? null);
+        setSaveReady(true);
+      } catch (err) {
+        if (!active) return;
+
+        console.error("Saved request loading error:", err);
+        setSaveError("Something went wrong while checking this request.");
+      }
+    }
+
+    loadSavedRequest();
+
+    return () => {
+      active = false;
+    };
+  }, [requestId]);
+
   // Refreshes the count after a prayer
   async function refreshPrayerCount() {
     const { data, error: countError } = await supabase
@@ -249,6 +310,100 @@ function RequestDetails() {
       setPrayerError("Something went wrong. Please try again.");
     } finally {
       setSubmittingPrayer(false);
+    }
+  }
+
+  // Saves or removes a saved request
+  async function handleSaveRequest() {
+    if (!request || !saveReady || saving) return;
+
+    const targetRequestId = request.id;
+
+    setSaving(true);
+    setSaveError("");
+    setSaveMessage("");
+
+    try {
+      const { data: userData, error: userError } =
+        await supabase.auth.getUser();
+
+      if (userError || !userData.user) {
+        setSaveError("Please log in to save this request.");
+        return;
+      }
+
+      if (savedId) {
+        // Removes the saved bookmark
+        const { data, error: deleteError } = await supabase
+          .from("saved_requests")
+          .delete()
+          .eq("id", savedId)
+          .eq("user_id", userData.user.id)
+          .select("id");
+
+        if (deleteError) {
+          console.error("Unable to remove saved request:", deleteError);
+          setSaveError("Unable to remove this saved request.");
+          return;
+        }
+
+        if (!data?.length) {
+          setSaveError("Saved request could not be removed.");
+          return;
+        }
+
+        setSavedId(null);
+        setSaveMessage("Request removed from your saved list.");
+      } else {
+        // Saves the prayer request
+        const { data, error: insertError } = await supabase
+          .from("saved_requests")
+          .insert({
+            user_id: userData.user.id,
+            request_id: targetRequestId,
+          })
+          .select("id")
+          .single();
+
+        if (insertError) {
+          if (insertError.code === "23505") {
+            const { data: existing, error: lookupError } =
+              await supabase
+                .from("saved_requests")
+                .select("id")
+                .eq("request_id", targetRequestId)
+                .eq("user_id", userData.user.id)
+                .maybeSingle();
+
+            if (lookupError) {
+              console.error("Unable to check existing save:", lookupError);
+              setSaveError("Unable to verify the saved request.");
+              return;
+            }
+
+            if (existing) {
+              setSavedId(existing.id);
+              setSaveMessage("This request is already saved.");
+            } else {
+              setSaveError("Unable to verify the saved request.");
+            }
+
+            return;
+          }
+
+          console.error("Unable to save request:", insertError);
+          setSaveError("Unable to save this request. Please try again.");
+          return;
+        }
+
+        setSavedId(data.id);
+        setSaveMessage("Prayer request saved successfully.");
+      }
+    } catch (err) {
+      console.error("Saved request error:", err);
+      setSaveError("Something went wrong. Please try again.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -450,32 +605,62 @@ function RequestDetails() {
             </div>
           )}
 
-          {/* Prayer count and action */}
+          {/* Prayer count and actions */}
           <div className="request-details-footer">
             <span className="request-details-prayer-count">
               🙏 {request.prayed_count ?? 0} prayers
             </span>
 
-            <button
-              type="button"
-              className={`request-details-pray-button${
-                hasPrayed ? " is-prayed" : ""
-              }`}
-              onClick={handlePray}
-              disabled={
-                !prayerReady ||
-                hasPrayed ||
-                submittingPrayer ||
-                request.status !== "active"
-              }
-            >
-              {submittingPrayer
-                ? "Recording..."
-                : hasPrayed
-                  ? "✓ Prayed"
-                  : "🙏 I Prayed"}
-            </button>
+            <div className="request-details-actions">
+              <button
+                type="button"
+                className={`request-details-save-button${
+                  savedId ? " is-saved" : ""
+                }`}
+                onClick={handleSaveRequest}
+                disabled={!saveReady || saving}
+                aria-pressed={Boolean(savedId)}
+              >
+                {saving
+                  ? "Saving..."
+                  : savedId
+                    ? "✓ Saved"
+                    : "Save Request"}
+              </button>
+
+              <button
+                type="button"
+                className={`request-details-pray-button${
+                  hasPrayed ? " is-prayed" : ""
+                }`}
+                onClick={handlePray}
+                disabled={
+                  !prayerReady ||
+                  hasPrayed ||
+                  submittingPrayer ||
+                  request.status !== "active"
+                }
+              >
+                {submittingPrayer
+                  ? "Recording..."
+                  : hasPrayed
+                    ? "✓ Prayed"
+                    : "🙏 I Prayed"}
+              </button>
+            </div>
           </div>
+
+          {saveMessage && (
+            <p className="request-details-prayer-message" role="status">
+              {saveMessage}
+            </p>
+          )}
+
+          {saveError && (
+            <p className="request-details-prayer-error" role="alert">
+              {saveError}
+            </p>
+          )}
 
           {prayerMessage && (
             <p className="request-details-prayer-message" role="status">

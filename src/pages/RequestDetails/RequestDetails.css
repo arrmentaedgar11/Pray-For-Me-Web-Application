@@ -427,3 +427,52 @@
     height: 38px;
   }
 }
+
+/* Save and prayer actions */
+.request-details-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.request-details-save-button {
+  padding: 10px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-primary-dark);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.request-details-save-button:hover:not(:disabled),
+.request-details-save-button.is-saved {
+  background-color: var(--color-surface-alt);
+  border-color: var(--color-primary);
+}
+
+.request-details-save-button:focus-visible {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 3px;
+}
+
+.request-details-save-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+@media (max-width: 640px) {
+  .request-details-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .request-details-save-button {
+    width: 100%;
+  }
+}
