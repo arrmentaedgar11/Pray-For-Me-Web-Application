@@ -1,16 +1,26 @@
+
+/* Main application layout */
 .app-layout {
   display: flex;
+  width: 100%;
   min-height: 100vh;
   background-color: #f7f3ea;
 }
 
+/* Sidebar */
 .sidebar {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 260px;
   width: 260px;
+  min-height: 100vh;
   padding: 32px 24px;
- background-color: var(--color-sidebar);
+  background-color: var(--color-sidebar);
   border-right: 1px solid #d8cebf;
+  box-sizing: border-box;
 }
 
+/* Sidebar branding */
 .sidebar-brand {
   display: flex;
   align-items: center;
@@ -19,6 +29,7 @@
 }
 
 .sidebar-brand-icon {
+  flex-shrink: 0;
   font-size: 32px;
 }
 
@@ -35,6 +46,7 @@
   color: #756f64;
 }
 
+/* Sidebar navigation */
 .sidebar-navigation {
   display: flex;
   flex-direction: column;
@@ -45,18 +57,12 @@
   display: flex;
   align-items: center;
   gap: 12px;
-
   padding: 12px 14px;
-
   border-radius: var(--radius-md);
-
   color: var(--color-text);
-
   text-decoration: none;
-
   font-weight: 500;
-
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease;
 }
 
 .sidebar-link:hover {
@@ -69,22 +75,45 @@
 }
 
 .sidebar-link.active svg {
-    color: white;
+  color: white;
 }
 
+/* Mobile navigation controls are hidden on desktop */
+.mobile-menu-button,
+.sidebar-close-button,
+.sidebar-overlay {
+  display: none;
+}
+
+/* Main content area */
 .app-main {
   flex: 1;
   min-width: 0;
+  width: 100%;
 }
 
+/* Application header */
 .app-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 24px;
   min-height: 96px;
   padding: 20px 40px;
   background-color: #fbf8f1;
   border-bottom: 1px solid #ded5c8;
+  box-sizing: border-box;
+}
+
+.app-header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.app-header-heading {
+  min-width: 0;
 }
 
 .app-header-eyebrow {
@@ -100,22 +129,27 @@
   margin: 0;
   font-size: 28px;
   color: #344332;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
+/* User information */
 .user-summary {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .user-avatar {
   display: grid;
+  flex-shrink: 0;
   width: 42px;
   height: 42px;
   place-items: center;
   border-radius: 50%;
   background-color: #667960;
-  color: #ffffff;
+  color: white;
   font-size: 14px;
   font-weight: 700;
 }
@@ -136,20 +170,238 @@
   font-size: 13px;
 }
 
+/* Routed page content */
 .page-content {
-  padding: 48px;
-
-  background: var(--color-background);
-
+  width: 100%;
+  min-width: 0;
   min-height: calc(100vh - 96px);
+  padding: 48px;
+  background: var(--color-background);
+  box-sizing: border-box;
 }
 
+/* Existing encouragement card */
 .encouragement-card {
   background: linear-gradient(
-      180deg,
-      #fffefb 0%,
-      #faf5ec 100%
+    180deg,
+    #fffefb 0%,
+    #faf5ec 100%
   );
-
   border-left: 6px solid var(--color-primary);
+}
+
+/* Tablet layout */
+@media (max-width: 1100px) {
+  .sidebar {
+    flex-basis: 230px;
+    width: 230px;
+    padding: 28px 18px;
+  }
+
+  .app-header {
+    padding: 20px 28px;
+  }
+
+  .page-content {
+    padding: 28px;
+  }
+}
+
+/* Mobile navigation and layout */
+@media (max-width: 768px) {
+  .app-layout {
+    display: block;
+    min-height: 100vh;
+  }
+
+  .app-main {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Sidebar becomes a slide-out drawer */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1100;
+    width: min(290px, 85vw);
+    height: 100dvh;
+    min-height: 0;
+    padding: 24px 20px;
+    overflow-y: auto;
+    background-color: var(--color-sidebar);
+    box-shadow: 8px 0 30px rgba(40, 45, 35, 0.12);
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition:
+      transform 0.25s ease,
+      visibility 0.25s ease;
+  }
+
+  .sidebar.sidebar-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .sidebar-brand {
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .sidebar-brand-name {
+    font-size: 19px;
+  }
+
+  .sidebar-brand-tagline {
+    font-size: 11px;
+  }
+
+  .sidebar-navigation {
+    gap: 10px;
+  }
+
+  /* Background overlay when menu opens */
+  .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: rgba(35, 43, 33, 0.42);
+    cursor: pointer;
+  }
+
+  /* Menu button in the header */
+  .mobile-menu-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    padding: 9px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+    color: var(--color-primary-dark);
+    cursor: pointer;
+  }
+
+  .mobile-menu-button svg,
+  .sidebar-close-button svg {
+    display: block;
+    width: 22px;
+    height: 22px;
+  }
+
+  /* Close button inside the drawer */
+  .sidebar-close-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    margin-left: auto;
+    padding: 6px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-primary-dark);
+    cursor: pointer;
+  }
+
+  .sidebar-close-button:hover {
+    background: rgba(102, 121, 96, 0.1);
+  }
+
+  .mobile-menu-button:focus-visible,
+  .sidebar-close-button:focus-visible,
+  .sidebar-overlay:focus-visible {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 3px;
+  }
+
+  /* Compact mobile header */
+  .app-header {
+    min-height: 76px;
+    padding: 12px 20px;
+    gap: 12px;
+  }
+
+  .app-header-left {
+    flex: 1;
+    min-width: 0;
+    gap: 12px;
+  }
+
+  .app-header-eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+  }
+
+  .app-header-title {
+    font-size: 21px;
+  }
+
+  .user-avatar {
+    width: 38px;
+    height: 38px;
+    font-size: 12px;
+  }
+
+  .user-summary-details {
+    display: none;
+  }
+
+  /* Use the full available mobile width */
+  .page-content {
+    min-height: calc(100vh - 76px);
+    width: 100%;
+    padding: 20px 16px;
+  }
+}
+
+/* Smaller phones */
+@media (max-width: 400px) {
+  .app-header {
+    padding: 10px 12px;
+  }
+
+  .app-header-left {
+    gap: 8px;
+  }
+
+  .app-header-title {
+    font-size: 18px;
+  }
+
+  .app-header-eyebrow {
+    font-size: 8px;
+  }
+
+  .mobile-menu-button {
+    width: 38px;
+    height: 38px;
+    padding: 7px;
+  }
+
+  .user-avatar {
+    width: 34px;
+    height: 34px;
+  }
+
+  .page-content {
+    padding: 16px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
 }

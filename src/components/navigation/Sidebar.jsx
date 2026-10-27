@@ -33,19 +33,46 @@ const navigation = [
   },
 ];
 
-function Sidebar() {
+function Sidebar({ isOpen = false, onClose }) {
   return (
-    <aside className="sidebar">
+    <aside
+      id="app-sidebar"
+      className={`sidebar${isOpen ? " sidebar-open" : ""}`}
+    >
       {/* App branding */}
       <div className="sidebar-brand">
-        <span className="sidebar-brand-icon">🙏</span>
+        <span className="sidebar-brand-icon">
+          🙏
+        </span>
 
         <div>
-          <p className="sidebar-brand-name">Pray For Me</p>
+          <p className="sidebar-brand-name">
+            Pray For Me
+          </p>
+
           <p className="sidebar-brand-tagline">
             Faith. Hope. Community.
           </p>
         </div>
+
+        {/* Visible only on mobile */}
+        <button
+          type="button"
+          className="sidebar-close-button"
+          aria-label="Close navigation menu"
+          onClick={onClose}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
       </div>
 
       {/* Navigation links */}
@@ -61,6 +88,7 @@ function Sidebar() {
               key={item.path}
               to={item.path}
               end={item.path === "/"}
+              onClick={onClose}
               className={({ isActive }) =>
                 isActive
                   ? "sidebar-link active"
