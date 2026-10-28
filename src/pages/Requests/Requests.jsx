@@ -9,7 +9,7 @@ import { supabase } from "../../lib/supabaseClient";
 import "./Requests.css";
 
 function Requests() {
-  // stores the prayer request and loading state. 
+  // Stores prayer requests and loading state
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -17,7 +17,7 @@ function Requests() {
   useEffect(() => {
     let active = true;
 
-    // Loads the prayer requests from Supabase
+    // Loads public prayer requests from Supabase
     async function loadRequests() {
       setLoading(true);
       setError("");
@@ -37,6 +37,9 @@ function Requests() {
             name
           )
         `)
+        .eq("visibility", "public")
+        .in("status", ["active", "answered"])
+        .gt("archive_at", new Date().toISOString())
         .order("created_at", { ascending: false });
 
       if (!active) return;
@@ -46,7 +49,7 @@ function Requests() {
         setError("Unable to load prayer requests. Please try again.");
         setRequests([]);
       } else {
-        setRequests(data || []);
+        setRequests(data ?? []);
       }
 
       setLoading(false);
@@ -54,13 +57,12 @@ function Requests() {
 
     loadRequests();
 
-    // Stops updates after leaving the page
     return () => {
       active = false;
     };
   }, []);
 
-  // Changes the date format to be more readable for users. Example: "January 1, 2024"
+  // Formats request dates
   function formatDate(date) {
     return new Date(date).toLocaleDateString("en-US", {
       year: "numeric",
@@ -74,7 +76,9 @@ function Requests() {
       {/* Page heading */}
       <header className="requests-header">
         <div>
-          <p className="requests-eyebrow">Prayer Community</p>
+          <p className="requests-eyebrow">
+            Prayer Community
+          </p>
 
           <h1>Prayer Requests</h1>
 
@@ -82,7 +86,6 @@ function Requests() {
             Explore prayer requests and support others through prayer.
           </p>
         </div>
-
       </header>
 
       {/* Loading message */}
@@ -99,7 +102,7 @@ function Requests() {
         </p>
       )}
 
-      {/* Empty request */}
+      {/* Empty request list */}
       {!loading && !error && requests.length === 0 && (
         <div className="requests-empty">
           <h2>No prayer requests yet</h2>
@@ -118,7 +121,10 @@ function Requests() {
       {!loading && !error && requests.length > 0 && (
         <div className="requests-list">
           {requests.map((request) => (
-            <article className="request-card" key={request.id}>
+            <article
+              className="request-card"
+              key={request.id}
+            >
               <div className="request-card-top">
                 <span className="request-category">
                   {request.categories?.name || "Other"}
@@ -145,18 +151,14 @@ function Requests() {
                 </p>
               )}
 
-              {request.visibility === "private" && (
-                <p className="request-private">
-                  Private Request
-                </p>
-              )}
-
               <div className="request-card-footer">
                 <div className="request-card-meta">
-                  <span>{formatDate(request.created_at)}</span>
+                  <span>
+                    {formatDate(request.created_at)}
+                  </span>
 
                   <span>
-                    🙏 {request.prayed_count} prayers
+                    🙏 {request.prayed_count ?? 0} prayers
                   </span>
                 </div>
 

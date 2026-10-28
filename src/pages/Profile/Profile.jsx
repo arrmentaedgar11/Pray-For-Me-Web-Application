@@ -62,7 +62,7 @@ function Profile() {
           supabase
             .from("prayer_requests")
             .select(
-              "id, title, details, visibility, status, prayed_count, created_at"
+              "id, title, details, visibility, status, prayed_count, created_at, archive_at, answered_at"
             )
             .eq("user_id", user.id)
             .order("created_at", { ascending: false }),
@@ -155,7 +155,11 @@ function Profile() {
       (request) => request.id === requestId
     );
 
-    if (!selectedRequest || selectedRequest.status !== "active") {
+    if (
+      !selectedRequest ||
+      selectedRequest.status !== "active" ||
+      new Date(selectedRequest.archive_at).getTime() <= Date.now()
+    ) {
       return;
     }
 
@@ -200,11 +204,15 @@ function Profile() {
         return;
       }
 
-      // Updates the list and summary without a refresh
+      // Updates the list without a refresh
       setRequests((previous) =>
         previous.map((request) =>
           request.id === requestId
-            ? { ...request, status: data.status }
+            ? {
+                ...request,
+                status: data.status,
+                answered_at: data.answered_at,
+              }
             : request
         )
       );
@@ -249,7 +257,6 @@ function Profile() {
   // Cancels the delete confirmation
   function handleCancelDelete() {
     if (deletingRequestId !== null) return;
-
     setConfirmDeleteId(null);
   }
 
@@ -357,9 +364,15 @@ function Profile() {
     (request) => request.status === "answered"
   ).length;
 
-  const archivedCount = requests.filter(
+  const archivedRequests = requests.filter(
     (request) => request.status === "archived"
-  ).length;
+  );
+
+  const currentRequests = requests.filter(
+    (request) => request.status !== "archived"
+  );
+
+  const archivedCount = archivedRequests.length;
 
   if (loading) {
     return (
@@ -456,6 +469,20 @@ function Profile() {
             >
               Saved Requests
             </button>
+
+            <button
+              type="button"
+              role="tab"
+              id="profile-tab-archived"
+              aria-selected={activeTab === "archived"}
+              aria-controls="profile-panel"
+              className={
+                activeTab === "archived" ? "active" : ""
+              }
+              onClick={() => setActiveTab("archived")}
+            >
+              Archived Requests
+            </button>
           </div>
 
           <div
@@ -528,13 +555,13 @@ function Profile() {
                     </button>
                   </div>
 
-                  {requests.length === 0 ? (
+                  {currentRequests.length === 0 ? (
                     <p className="profile-muted">
                       You haven't submitted any prayer
                       requests yet.
                     </p>
                   ) : (
-                    requests
+                    currentRequests
                       .slice(0, 3)
                       .map((request) => (
                         <Link
@@ -593,14 +620,14 @@ function Profile() {
                   </p>
                 )}
 
-                {requests.length === 0 ? (
+                {currentRequests.length === 0 ? (
                   <p className="profile-muted">
                     You haven't created any prayer requests
                     yet.
                   </p>
                 ) : (
                   <div className="profile-requests-list">
-                    {requests.map((request) => (
+                    {currentRequests.map((request) => (
                       <div key={request.id}>
                         <div className="profile-request-item">
                           <div className="profile-request-information">
@@ -654,26 +681,28 @@ function Profile() {
                               Edit Request
                             </Link>
 
-                            {request.status === "active" && (
-                              <button
-                                type="button"
-                                className="profile-answer-button"
-                                disabled={
-                                  savingRequestId !== null ||
-                                  deletingRequestId !== null
-                                }
-                                onClick={() =>
-                                  handleMarkAnswered(
-                                    request.id
-                                  )
-                                }
-                              >
-                                {savingRequestId ===
-                                request.id
-                                  ? "Saving..."
-                                  : "Mark as Answered"}
-                              </button>
-                            )}
+                            {request.status === "active" &&
+                              new Date(request.archive_at).getTime() >
+                                Date.now() && (
+                                <button
+                                  type="button"
+                                  className="profile-answer-button"
+                                  disabled={
+                                    savingRequestId !== null ||
+                                    deletingRequestId !== null
+                                  }
+                                  onClick={() =>
+                                    handleMarkAnswered(
+                                      request.id
+                                    )
+                                  }
+                                >
+                                  {savingRequestId ===
+                                  request.id
+                                    ? "Saving..."
+                                    : "Mark as Answered"}
+                                </button>
+                              )}
 
                             <button
                               type="button"
@@ -871,6 +900,87 @@ function Profile() {
                 )}
               </div>
             )}
+
+            {/* Archived Requests */}
+            {activeTab === "archived" && (
+              <div className="profile-card">
+                <div className="profile-section-heading">
+                  <div>
+                    <h2 className="profile-section-title">
+                      Archived Requests
+                    </h2>
+                    <p className="profile-muted">
+                      Your past prayer requests are kept here
+                      for reflection. Archived requests cannot
+                      receive new prayers or comments.
+                    </p>
+                  </div>
+                </div>
+
+                {archivedRequests.length === 0 ? (
+                  <p className="profile-muted">
+                    You don't have any archived prayer requests
+                    yet. Requests move here after 14 days.
+                  </p>
+                ) : (
+                  <div className="profile-requests-list">
+                    {archivedRequests.map((request) => (
+                      <article
+                        className="profile-request-item"
+                        key={request.id}
+                      >
+                        <div className="profile-request-information">
+                          <div className="profile-request-heading">
+                            <h3>{request.title}</h3>
+
+                            <span className="profile-status profile-status-archived">
+                              Archived
+                            </span>
+                          </div>
+
+                          <p>{request.details}</p>
+
+                          <div className="profile-request-meta">
+                            <span>
+                              Posted {formatDate(request.created_at)}
+                            </span>
+
+                            <span>
+                              {request.visibility === "private"
+                                ? "Private"
+                                : "Public"}
+                            </span>
+
+                            <span>
+                              🙏 {request.prayed_count ?? 0} prayers
+                            </span>
+
+                            {request.answered_at && (
+                              <span>
+                                Answered {formatDate(request.answered_at)}
+                              </span>
+                            )}
+
+                            <span>
+                              Expired {formatDate(request.archive_at)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="profile-request-actions">
+                          <Link
+                            to={`/requests/${request.id}`}
+                            className="profile-view-link"
+                          >
+                            View Archive
+                          </Link>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -914,8 +1024,16 @@ function Profile() {
             <strong>{archivedCount}</strong>
 
             <p className="profile-muted">
-              Requests currently marked as archived.
+              Your past requests are available to revisit.
             </p>
+
+            <button
+              type="button"
+              className="profile-archive-open"
+              onClick={() => setActiveTab("archived")}
+            >
+              View Archived Requests →
+            </button>
           </div>
         </aside>
       </div>

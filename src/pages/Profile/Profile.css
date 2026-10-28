@@ -591,3 +591,31 @@
     width: 100%;
   }
 }
+
+/* Archived requests */
+.profile-status-archived {
+  background-color: #eee9df;
+  color: #625b50;
+}
+
+.profile-archive-open {
+  margin-top: var(--space-sm);
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary-dark);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.profile-archive-open:hover {
+  text-decoration: underline;
+}
+
+.profile-archive-open:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}

@@ -1,5 +1,4 @@
 
-
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
@@ -66,6 +65,7 @@ function RequestDetails() {
             visibility,
             is_anonymous,
             status,
+            archive_at,
             scripture,
             prayed_count,
             created_at,
@@ -225,7 +225,9 @@ function RequestDetails() {
         if (!active) return;
 
         console.error("Saved request loading error:", err);
-        setSaveError("Something went wrong while checking this request.");
+        setSaveError(
+          "Something went wrong while checking this request."
+        );
       }
     }
 
@@ -257,6 +259,21 @@ function RequestDetails() {
     );
   }
 
+  // Checks whether the request accepts new activity
+  const requestAcceptsActivity = Boolean(
+    request &&
+    request.status === "active" &&
+    new Date(request.archive_at).getTime() > Date.now()
+  );
+
+  const isArchived = Boolean(
+    request &&
+    (
+      request.status === "archived" ||
+      new Date(request.archive_at).getTime() <= Date.now()
+    )
+  );
+
   // Records the user's prayer
   async function handlePray() {
     if (
@@ -264,7 +281,7 @@ function RequestDetails() {
       !prayerReady ||
       hasPrayed ||
       submittingPrayer ||
-      request.status !== "active"
+      !requestAcceptsActivity
     ) {
       return;
     }
@@ -292,13 +309,17 @@ function RequestDetails() {
       if (insertError) {
         if (insertError.code === "23505") {
           setHasPrayed(true);
-          setPrayerMessage("You've already prayed for this request.");
+          setPrayerMessage(
+            "You've already prayed for this request."
+          );
           await refreshPrayerCount();
           return;
         }
 
         console.error("Unable to record prayer:", insertError);
-        setPrayerError("Unable to record your prayer. Please try again.");
+        setPrayerError(
+          "Unable to record your prayer. Please try again."
+        );
         return;
       }
 
@@ -315,7 +336,14 @@ function RequestDetails() {
 
   // Saves or removes a saved request
   async function handleSaveRequest() {
-    if (!request || !saveReady || saving) return;
+    if (
+      !request ||
+      !saveReady ||
+      saving ||
+      (isArchived && !savedId)
+    ) {
+      return;
+    }
 
     const targetRequestId = request.id;
 
@@ -342,7 +370,10 @@ function RequestDetails() {
           .select("id");
 
         if (deleteError) {
-          console.error("Unable to remove saved request:", deleteError);
+          console.error(
+            "Unable to remove saved request:",
+            deleteError
+          );
           setSaveError("Unable to remove this saved request.");
           return;
         }
@@ -376,7 +407,10 @@ function RequestDetails() {
                 .maybeSingle();
 
             if (lookupError) {
-              console.error("Unable to check existing save:", lookupError);
+              console.error(
+                "Unable to check existing save:",
+                lookupError
+              );
               setSaveError("Unable to verify the saved request.");
               return;
             }
@@ -385,14 +419,18 @@ function RequestDetails() {
               setSavedId(existing.id);
               setSaveMessage("This request is already saved.");
             } else {
-              setSaveError("Unable to verify the saved request.");
+              setSaveError(
+                "Unable to verify the saved request."
+              );
             }
 
             return;
           }
 
           console.error("Unable to save request:", insertError);
-          setSaveError("Unable to save this request. Please try again.");
+          setSaveError(
+            "Unable to save this request. Please try again."
+          );
           return;
         }
 
@@ -416,7 +454,7 @@ function RequestDetails() {
     if (
       !request ||
       submittingComment ||
-      request.status !== "active"
+      !requestAcceptsActivity
     ) {
       return;
     }
@@ -425,7 +463,9 @@ function RequestDetails() {
     setCommentMessage("");
 
     if (!content || content.length > 1000) {
-      setCommentsError("Comments must be between 1 and 1000 characters.");
+      setCommentsError(
+        "Comments must be between 1 and 1000 characters."
+      );
       return;
     }
 
@@ -461,7 +501,9 @@ function RequestDetails() {
 
       if (insertError) {
         console.error("Unable to post comment:", insertError);
-        setCommentsError("Unable to post your comment. Please try again.");
+        setCommentsError(
+          "Unable to post your comment. Please try again."
+        );
         return;
       }
 
@@ -563,7 +605,7 @@ function RequestDetails() {
             </span>
 
             <span className="request-details-status">
-              {request.status}
+              {isArchived ? "Archived" : request.status}
             </span>
           </div>
 
@@ -605,6 +647,17 @@ function RequestDetails() {
             </div>
           )}
 
+          {isArchived && (
+            <p
+              className="request-details-comments-note"
+              role="status"
+            >
+              This request is archived or has expired.
+              Its prayer history remains available, but new
+              prayers and comments are closed.
+            </p>
+          )}
+
           {/* Prayer count and actions */}
           <div className="request-details-footer">
             <span className="request-details-prayer-count">
@@ -618,7 +671,11 @@ function RequestDetails() {
                   savedId ? " is-saved" : ""
                 }`}
                 onClick={handleSaveRequest}
-                disabled={!saveReady || saving}
+                disabled={
+                  !saveReady ||
+                  saving ||
+                  (isArchived && !savedId)
+                }
                 aria-pressed={Boolean(savedId)}
               >
                 {saving
@@ -638,7 +695,7 @@ function RequestDetails() {
                   !prayerReady ||
                   hasPrayed ||
                   submittingPrayer ||
-                  request.status !== "active"
+                  !requestAcceptsActivity
                 }
               >
                 {submittingPrayer
@@ -651,25 +708,37 @@ function RequestDetails() {
           </div>
 
           {saveMessage && (
-            <p className="request-details-prayer-message" role="status">
+            <p
+              className="request-details-prayer-message"
+              role="status"
+            >
               {saveMessage}
             </p>
           )}
 
           {saveError && (
-            <p className="request-details-prayer-error" role="alert">
+            <p
+              className="request-details-prayer-error"
+              role="alert"
+            >
               {saveError}
             </p>
           )}
 
           {prayerMessage && (
-            <p className="request-details-prayer-message" role="status">
+            <p
+              className="request-details-prayer-message"
+              role="status"
+            >
               {prayerMessage}
             </p>
           )}
 
           {prayerError && (
-            <p className="request-details-prayer-error" role="alert">
+            <p
+              className="request-details-prayer-error"
+              role="alert"
+            >
               {prayerError}
             </p>
           )}
@@ -682,7 +751,9 @@ function RequestDetails() {
               <select
                 aria-label="Sort comments"
                 value={commentSort}
-                onChange={(event) => setCommentSort(event.target.value)}
+                onChange={(event) =>
+                  setCommentSort(event.target.value)
+                }
                 className="request-details-comments-sort"
               >
                 <option value="newest">Newest</option>
@@ -711,9 +782,14 @@ function RequestDetails() {
                 type="text"
                 maxLength={1000}
                 value={commentText}
-                onChange={(event) => setCommentText(event.target.value)}
+                onChange={(event) =>
+                  setCommentText(event.target.value)
+                }
                 placeholder="Write a comment..."
-                disabled={submittingComment || request.status !== "active"}
+                disabled={
+                  submittingComment ||
+                  !requestAcceptsActivity
+                }
                 className="request-details-comment-input"
               />
 
@@ -723,34 +799,43 @@ function RequestDetails() {
                 disabled={
                   submittingComment ||
                   !commentText.trim() ||
-                  request.status !== "active"
+                  !requestAcceptsActivity
                 }
               >
                 {submittingComment ? "Posting..." : "Post"}
               </button>
             </form>
 
-            {request.status !== "active" && (
+            {!requestAcceptsActivity && (
               <p className="request-details-comments-note">
                 Comments are closed for this request.
               </p>
             )}
 
             {commentMessage && (
-              <p className="request-details-prayer-message" role="status">
+              <p
+                className="request-details-prayer-message"
+                role="status"
+              >
                 {commentMessage}
               </p>
             )}
 
             {commentsError && (
-              <p className="request-details-prayer-error" role="alert">
+              <p
+                className="request-details-prayer-error"
+                role="alert"
+              >
                 {commentsError}
               </p>
             )}
 
             {/* Comment list */}
             {commentsLoading ? (
-              <p className="request-details-comments-note" role="status">
+              <p
+                className="request-details-comments-note"
+                role="status"
+              >
                 Loading comments...
               </p>
             ) : sortedComments.length === 0 ? (
