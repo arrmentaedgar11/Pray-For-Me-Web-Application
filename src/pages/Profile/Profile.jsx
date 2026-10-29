@@ -13,6 +13,24 @@ function Profile() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Tracks profile settings
+  const [displayNameInput, setDisplayNameInput] = useState("");
+  const [bioInput, setBioInput] = useState("");
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileMessage, setProfileMessage] = useState("");
+  const [profileError, setProfileError] = useState("");
+
+  // Tracks password changes
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
+  const [sendingCode, setSendingCode] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+
   // Tracks request updates
   const [savingRequestId, setSavingRequestId] = useState(null);
   const [actionError, setActionError] = useState("");
@@ -107,6 +125,8 @@ function Profile() {
         }
 
         setProfile(profileResult.data);
+        setDisplayNameInput(profileResult.data.display_name ?? "");
+        setBioInput(profileResult.data.bio ?? "");
         setEmail(user.email ?? "");
         setRequests(requestsResult.data ?? []);
         setPrayersGiven(prayersResult.count ?? 0);
@@ -335,6 +355,184 @@ function Profile() {
     }
   }
 
+  // Saves the user's display name and biography
+  async function handleProfileSave(event) {
+    event.preventDefault();
+    if (savingProfile) return;
+
+    const displayName = displayNameInput.trim();
+    const bio = bioInput.trim();
+
+    setProfileError("");
+    setProfileMessage("");
+
+    if (displayName.length < 2 || displayName.length > 50) {
+      setProfileError("Display name must be 2 to 50 characters.");
+      return;
+    }
+
+    if (bio.length > 500) {
+      setProfileError("Biography must be 500 characters or fewer.");
+      return;
+    }
+
+    setSavingProfile(true);
+
+    try {
+      const { data: userData, error: userError } =
+        await supabase.auth.getUser();
+
+      if (userError || !userData.user) {
+        setProfileError("Please log in to update your profile.");
+        return;
+      }
+
+      const { data, error: updateError } = await supabase
+        .from("profiles")
+        .update({ display_name: displayName, bio })
+        .eq("id", userData.user.id)
+        .select("display_name, bio")
+        .maybeSingle();
+
+      if (updateError || !data) {
+        console.error("Unable to save profile:", updateError);
+        setProfileError(
+          "Unable to save your profile. Please try again."
+        );
+        return;
+      }
+
+      setProfile((previous) => ({ ...previous, ...data }));
+      setDisplayNameInput(data.display_name);
+      setBioInput(data.bio ?? "");
+      setProfileMessage("Your profile was updated successfully.");
+    } catch (err) {
+      console.error("Profile update error:", err);
+      setProfileError("Something went wrong. Please try again.");
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  // Sends a verification code for older sessions
+  async function handleSendVerificationCode() {
+    if (sendingCode || savingPassword) return;
+
+    setSendingCode(true);
+    setPasswordError("");
+    setPasswordMessage("");
+
+    try {
+      const { error: authError } =
+        await supabase.auth.reauthenticate();
+
+      if (authError) {
+        setPasswordError(
+          "Unable to send a verification code. Please try again."
+        );
+        return;
+      }
+
+      setCodeSent(true);
+      setPasswordMessage(
+        "A verification code was sent to your account email."
+      );
+    } catch (err) {
+      console.error("Reauthentication error:", err);
+      setPasswordError(
+        "Something went wrong. Please try again."
+      );
+    } finally {
+      setSendingCode(false);
+    }
+  }
+
+  // Updates the password through Supabase Auth
+  async function handlePasswordChange(event) {
+    event.preventDefault();
+    if (savingPassword || sendingCode) return;
+
+    setPasswordError("");
+    setPasswordMessage("");
+
+    if (!currentPassword) {
+      setPasswordError("Enter your current password.");
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setPasswordError(
+        "Your new password must be at least 8 characters."
+      );
+      return;
+    }
+
+    if (
+      !/[a-z]/.test(newPassword) ||
+      !/[A-Z]/.test(newPassword) ||
+      !/[0-9]/.test(newPassword) ||
+      !/[^A-Za-z0-9]/.test(newPassword)
+    ) {
+      setPasswordError(
+        "Use uppercase and lowercase letters, a number, and a symbol."
+      );
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError("Passwords do not match.");
+      return;
+    }
+
+    if (codeSent && !verificationCode.trim()) {
+      setPasswordError("Enter the email verification code.");
+      return;
+    }
+
+    setSavingPassword(true);
+
+    try {
+      const { error: updateError } =
+        await supabase.auth.updateUser({
+          current_password: currentPassword,
+          password: newPassword,
+          ...(verificationCode.trim()
+            ? { nonce: verificationCode.trim() }
+            : {}),
+        });
+
+      if (updateError) {
+        if (
+          /reauth|nonce|recently logged|verification/i.test(
+            updateError.message
+          )
+        ) {
+          setPasswordError(
+            "Your session needs verification. Select Send Verification Code, then enter the code from your email."
+          );
+        } else {
+          setPasswordError(
+            updateError.message ||
+              "Unable to change password. Please try again."
+          );
+        }
+        return;
+      }
+
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setVerificationCode("");
+      setCodeSent(false);
+      setPasswordMessage("Your password was updated successfully.");
+    } catch (err) {
+      console.error("Password update error:", err);
+      setPasswordError("Something went wrong. Please try again.");
+    } finally {
+      setSavingPassword(false);
+    }
+  }
+
   // Formats dates on the profile
   function formatDate(date) {
     if (!date) return "Not available";
@@ -483,6 +681,18 @@ function Profile() {
             >
               Archived Requests
             </button>
+
+            <button
+              type="button"
+              role="tab"
+              id="profile-tab-settings"
+              aria-selected={activeTab === "settings"}
+              aria-controls="profile-panel"
+              className={activeTab === "settings" ? "active" : ""}
+              onClick={() => setActiveTab("settings")}
+            >
+              Settings
+            </button>
           </div>
 
           <div
@@ -547,9 +757,7 @@ function Profile() {
 
                     <button
                       type="button"
-                      onClick={() =>
-                        setActiveTab("requests")
-                      }
+                      onClick={() => setActiveTab("requests")}
                     >
                       View all
                     </button>
@@ -557,8 +765,7 @@ function Profile() {
 
                   {currentRequests.length === 0 ? (
                     <p className="profile-muted">
-                      You haven't submitted any prayer
-                      requests yet.
+                      You haven't submitted any prayer requests yet.
                     </p>
                   ) : (
                     currentRequests
@@ -622,8 +829,7 @@ function Profile() {
 
                 {currentRequests.length === 0 ? (
                   <p className="profile-muted">
-                    You haven't created any prayer requests
-                    yet.
+                    You haven't created any prayer requests yet.
                   </p>
                 ) : (
                   <div className="profile-requests-list">
@@ -645,22 +851,17 @@ function Profile() {
 
                             <div className="profile-request-meta">
                               <span>
-                                {formatDate(
-                                  request.created_at
-                                )}
+                                {formatDate(request.created_at)}
                               </span>
 
                               <span>
-                                {request.visibility ===
-                                "private"
+                                {request.visibility === "private"
                                   ? "Private"
                                   : "Public"}
                               </span>
 
                               <span>
-                                🙏{" "}
-                                {request.prayed_count ?? 0}{" "}
-                                prayers
+                                🙏 {request.prayed_count ?? 0} prayers
                               </span>
                             </div>
                           </div>
@@ -692,13 +893,10 @@ function Profile() {
                                     deletingRequestId !== null
                                   }
                                   onClick={() =>
-                                    handleMarkAnswered(
-                                      request.id
-                                    )
+                                    handleMarkAnswered(request.id)
                                   }
                                 >
-                                  {savingRequestId ===
-                                  request.id
+                                  {savingRequestId === request.id
                                     ? "Saving..."
                                     : "Mark as Answered"}
                                 </button>
@@ -712,9 +910,7 @@ function Profile() {
                                 deletingRequestId !== null
                               }
                               onClick={() =>
-                                handleDeletePrompt(
-                                  request.id
-                                )
+                                handleDeletePrompt(request.id)
                               }
                             >
                               Delete Request
@@ -758,9 +954,7 @@ function Profile() {
                                 disabled={
                                   deletingRequestId !== null
                                 }
-                                onClick={
-                                  handleCancelDelete
-                                }
+                                onClick={handleCancelDelete}
                               >
                                 Cancel
                               </button>
@@ -772,13 +966,10 @@ function Profile() {
                                   deletingRequestId !== null
                                 }
                                 onClick={() =>
-                                  handleDeleteRequest(
-                                    request.id
-                                  )
+                                  handleDeleteRequest(request.id)
                                 }
                               >
-                                {deletingRequestId ===
-                                request.id
+                                {deletingRequestId === request.id
                                   ? "Deleting..."
                                   : "Yes, Delete Request"}
                               </button>
@@ -802,8 +993,7 @@ function Profile() {
                     </h2>
 
                     <p className="profile-muted">
-                      Prayer requests you've saved to
-                      revisit.
+                      Prayer requests you've saved to revisit.
                     </p>
                   </div>
                 </div>
@@ -822,8 +1012,7 @@ function Profile() {
                 ) : savedRequests.length === 0 ? (
                   <div className="profile-saved-empty">
                     <p className="profile-muted">
-                      You haven't saved any prayer requests
-                      yet.
+                      You haven't saved any prayer requests yet.
                     </p>
 
                     <Link
@@ -836,8 +1025,7 @@ function Profile() {
                 ) : (
                   <div className="profile-requests-list">
                     {savedRequests.map((saved) => {
-                      const request =
-                        saved.prayer_requests;
+                      const request = saved.prayer_requests;
 
                       return (
                         <div
@@ -859,28 +1047,21 @@ function Profile() {
 
                             <div className="profile-request-meta">
                               <span>
-                                {request.categories?.name ||
-                                  "Other"}
+                                {request.categories?.name || "Other"}
                               </span>
 
                               <span>
-                                {request.visibility ===
-                                "private"
+                                {request.visibility === "private"
                                   ? "Private"
                                   : "Public"}
                               </span>
 
                               <span>
-                                🙏{" "}
-                                {request.prayed_count ?? 0}{" "}
-                                prayers
+                                🙏 {request.prayed_count ?? 0} prayers
                               </span>
 
                               <span>
-                                Saved{" "}
-                                {formatDate(
-                                  saved.created_at
-                                )}
+                                Saved {formatDate(saved.created_at)}
                               </span>
                             </div>
                           </div>
@@ -981,6 +1162,224 @@ function Profile() {
                 )}
               </div>
             )}
+
+            {/* Profile settings */}
+            {activeTab === "settings" && (
+              <div className="profile-settings">
+                <div className="profile-card">
+                  <h2 className="profile-section-title">
+                    Edit Profile
+                  </h2>
+
+                  <p className="profile-muted">
+                    Update how your name and biography appear to the community.
+                  </p>
+
+                  <form
+                    className="profile-settings-form"
+                    onSubmit={handleProfileSave}
+                  >
+                    <div className="profile-settings-field">
+                      <label htmlFor="profile-display-name">
+                        Display Name
+                      </label>
+                      <input
+                        id="profile-display-name"
+                        type="text"
+                        autoComplete="nickname"
+                        minLength={2}
+                        maxLength={50}
+                        required
+                        value={displayNameInput}
+                        onChange={(event) =>
+                          setDisplayNameInput(event.target.value)
+                        }
+                        disabled={savingProfile}
+                      />
+                      <span>2–50 characters</span>
+                    </div>
+
+                    <div className="profile-settings-field">
+                      <label htmlFor="profile-bio">
+                        Biography
+                      </label>
+                      <textarea
+                        id="profile-bio"
+                        rows={4}
+                        maxLength={500}
+                        value={bioInput}
+                        onChange={(event) =>
+                          setBioInput(event.target.value)
+                        }
+                        disabled={savingProfile}
+                        placeholder="Tell the community a little about yourself..."
+                      />
+                      <span>{bioInput.length}/500 characters</span>
+                    </div>
+
+                    {profileError && (
+                      <p
+                        className="profile-action-error"
+                        role="alert"
+                      >
+                        {profileError}
+                      </p>
+                    )}
+
+                    {profileMessage && (
+                      <p
+                        className="profile-action-success"
+                        role="status"
+                      >
+                        {profileMessage}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      className="profile-settings-submit"
+                      disabled={savingProfile}
+                    >
+                      {savingProfile ? "Saving..." : "Save Changes"}
+                    </button>
+                  </form>
+                </div>
+
+                <div className="profile-card">
+                  <h2 className="profile-section-title">
+                    Account Security
+                  </h2>
+
+                  <p className="profile-muted">
+                    Change your account password. Your email
+                    address will remain the same.
+                  </p>
+
+                  <form
+                    className="profile-settings-form"
+                    onSubmit={handlePasswordChange}
+                  >
+                    <div className="profile-settings-field">
+                      <label htmlFor="profile-current-password">
+                        Current Password
+                      </label>
+                      <input
+                        id="profile-current-password"
+                        type="password"
+                        autoComplete="current-password"
+                        required
+                        value={currentPassword}
+                        onChange={(event) =>
+                          setCurrentPassword(event.target.value)
+                        }
+                        disabled={savingPassword}
+                      />
+                    </div>
+
+                    <div className="profile-settings-field">
+                      <label htmlFor="profile-new-password">
+                        New Password
+                      </label>
+                      <input
+                        id="profile-new-password"
+                        type="password"
+                        autoComplete="new-password"
+                        minLength={8}
+                        required
+                        value={newPassword}
+                        onChange={(event) =>
+                          setNewPassword(event.target.value)
+                        }
+                        disabled={savingPassword}
+                      />
+                      <span>
+                        At least 8 characters, including uppercase,
+                        lowercase, a number, and a symbol.
+                      </span>
+                    </div>
+
+                    <div className="profile-settings-field">
+                      <label htmlFor="profile-confirm-password">
+                        Confirm New Password
+                      </label>
+                      <input
+                        id="profile-confirm-password"
+                        type="password"
+                        autoComplete="new-password"
+                        minLength={8}
+                        required
+                        value={confirmPassword}
+                        onChange={(event) =>
+                          setConfirmPassword(event.target.value)
+                        }
+                        disabled={savingPassword}
+                      />
+                    </div>
+
+                    <div className="profile-settings-field">
+                      <label htmlFor="profile-verification-code">
+                        Email Verification Code (if required)
+                      </label>
+                      <input
+                        id="profile-verification-code"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        value={verificationCode}
+                        onChange={(event) =>
+                          setVerificationCode(event.target.value)
+                        }
+                        disabled={savingPassword}
+                        placeholder="Enter code from email"
+                      />
+                      <span>
+                        Recently signed-in users may not need a code.
+                      </span>
+                      <button
+                        type="button"
+                        className="profile-settings-submit"
+                        onClick={handleSendVerificationCode}
+                        disabled={sendingCode || savingPassword}
+                      >
+                        {sendingCode
+                          ? "Sending..."
+                          : codeSent
+                            ? "Resend Verification Code"
+                            : "Send Verification Code"}
+                      </button>
+                    </div>
+
+                    {passwordError && (
+                      <p
+                        className="profile-action-error"
+                        role="alert"
+                      >
+                        {passwordError}
+                      </p>
+                    )}
+
+                    {passwordMessage && (
+                      <p
+                        className="profile-action-success"
+                        role="status"
+                      >
+                        {passwordMessage}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      className="profile-settings-submit"
+                      disabled={savingPassword || sendingCode}
+                    >
+                      {savingPassword
+                        ? "Updating..."
+                        : "Change Password"}
+                    </button>
+                  </form>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -1042,3 +1441,4 @@ function Profile() {
 }
 
 export default Profile;
+
