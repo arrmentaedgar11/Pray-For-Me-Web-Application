@@ -1,3 +1,4 @@
+
 :root {
   /* ===========================
      COLORS
@@ -43,10 +44,15 @@
   ============================ */
 
   --font-family:
-    Inter,
+    "Inter",
     "Segoe UI",
     Arial,
     sans-serif;
+
+  --font-heading:
+    "Fraunces",
+    Georgia,
+    serif;
 
   /* ===========================
      SPACING

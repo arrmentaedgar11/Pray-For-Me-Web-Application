@@ -5,8 +5,73 @@ import { Link, useParams } from "react-router";
 // Supabase connection
 import { supabase } from "../../lib/supabaseClient";
 
-// Styles for the page
+// Custom People Praying emblem
+import peoplePrayingIcon from "../../assets/images/logos/peoplepraying.png";
+
+// Page styles
 import "./RequestDetails.css";
+
+// Displays an illustration matching the prayer category
+function CategoryIcon({ category }) {
+  const name = (category ?? "").toLowerCase();
+
+  const props = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.5,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": true,
+  };
+
+  if (name === "health") {
+    return (
+      <svg {...props}>
+        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
+      </svg>
+    );
+  }
+
+  if (name === "family" || name === "relationships") {
+    return (
+      <svg {...props}>
+        <circle cx="12" cy="7" r="3" />
+        <circle cx="4.5" cy="9" r="2" />
+        <circle cx="19.5" cy="9" r="2" />
+        <path d="M6 20v-3a6 6 0 0 1 12 0v3" />
+        <path d="M1 19v-3a4 4 0 0 1 4-4" />
+        <path d="M23 19v-3a4 4 0 0 0-4-4" />
+      </svg>
+    );
+  }
+
+  if (name === "work" || name === "finances") {
+    return (
+      <svg {...props}>
+        <rect x="3" y="7" width="18" height="14" rx="2" />
+        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+        <path d="M3 12c5 4 13 4 18 0" />
+        <path d="M12 13v3" />
+      </svg>
+    );
+  }
+
+  if (name === "faith") {
+    return (
+      <svg {...props}>
+        <path d="M12 2v20M5 9h14M4 20h16" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg {...props}>
+      <path d="m21 3-7.5 18-3.8-7.7L2 9.5 21 3Z" />
+      <path d="M21 3 9.7 13.3" />
+    </svg>
+  );
+}
 
 function RequestDetails() {
   // Pulls requestId from the URL
@@ -238,7 +303,7 @@ function RequestDetails() {
     };
   }, [requestId]);
 
-  // Refreshes the count after a prayer
+  // Refreshes the prayer count after a new prayer
   async function refreshPrayerCount() {
     const { data, error: countError } = await supabase
       .from("prayer_requests")
@@ -262,16 +327,14 @@ function RequestDetails() {
   // Checks whether the request accepts new activity
   const requestAcceptsActivity = Boolean(
     request &&
-    request.status === "active" &&
-    new Date(request.archive_at).getTime() > Date.now()
+      request.status === "active" &&
+      new Date(request.archive_at).getTime() > Date.now()
   );
 
   const isArchived = Boolean(
     request &&
-    (
-      request.status === "archived" ||
-      new Date(request.archive_at).getTime() <= Date.now()
-    )
+      (request.status === "archived" ||
+        new Date(request.archive_at).getTime() <= Date.now())
   );
 
   // Records the user's prayer
@@ -518,7 +581,7 @@ function RequestDetails() {
     }
   }
 
-  // Formats the request date
+  // Formats request dates
   function formatDate(date) {
     return new Date(date).toLocaleDateString("en-US", {
       year: "numeric",
@@ -550,6 +613,7 @@ function RequestDetails() {
       .join("");
   }
 
+  // Sorts comments without changing the original array
   const sortedComments = [...comments].sort((a, b) => {
     const difference =
       new Date(b.created_at).getTime() -
@@ -562,7 +626,7 @@ function RequestDetails() {
     <section className="request-details-page">
       {/* Back navigation */}
       <Link to="/requests" className="request-details-back">
-        ← Back to Prayer Requests
+        ← Back to Requests
       </Link>
 
       {/* Loading message */}
@@ -597,285 +661,397 @@ function RequestDetails() {
 
       {/* Selected prayer request */}
       {!loading && !error && request && (
-        <article className="request-details-card">
-          {/* Category and status */}
-          <div className="request-details-top">
-            <span className="request-details-category">
-              {request.categories?.name || "Other"}
-            </span>
-
-            <span className="request-details-status">
-              {isArchived ? "Archived" : request.status}
-            </span>
-          </div>
-
-          {/* Request title */}
-          <h1 className="request-details-title">
-            {request.title}
-          </h1>
-
-          {/* Request information */}
-          <div className="request-details-meta">
-            <span>{formatDate(request.created_at)}</span>
-
-            <span>
-              {request.visibility === "private"
-                ? "Private Request"
-                : "Public Request"}
-            </span>
-
-            {request.is_anonymous && (
-              <span>Posted anonymously</span>
-            )}
-          </div>
-
-          {/* Prayer details */}
-          <div className="request-details-content">
-            <h2>Prayer Details</h2>
-
-            <p>{request.details}</p>
-          </div>
-
-          {/* Optional scripture */}
-          {request.scripture && (
-            <div className="request-details-scripture">
-              <p className="request-details-scripture-label">
-                SCRIPTURE
-              </p>
-
-              <p>{request.scripture}</p>
-            </div>
-          )}
-
-          {isArchived && (
-            <p
-              className="request-details-comments-note"
-              role="status"
-            >
-              This request is archived or has expired.
-              Its prayer history remains available, but new
-              prayers and comments are closed.
-            </p>
-          )}
-
-          {/* Prayer count and actions */}
-          <div className="request-details-footer">
-            <span className="request-details-prayer-count">
-              🙏 {request.prayed_count ?? 0} prayers
-            </span>
-
-            <div className="request-details-actions">
-              <button
-                type="button"
-                className={`request-details-save-button${
-                  savedId ? " is-saved" : ""
-                }`}
-                onClick={handleSaveRequest}
-                disabled={
-                  !saveReady ||
-                  saving ||
-                  (isArchived && !savedId)
-                }
-                aria-pressed={Boolean(savedId)}
-              >
-                {saving
-                  ? "Saving..."
-                  : savedId
-                    ? "✓ Saved"
-                    : "Save Request"}
-              </button>
-
-              <button
-                type="button"
-                className={`request-details-pray-button${
-                  hasPrayed ? " is-prayed" : ""
-                }`}
-                onClick={handlePray}
-                disabled={
-                  !prayerReady ||
-                  hasPrayed ||
-                  submittingPrayer ||
-                  !requestAcceptsActivity
-                }
-              >
-                {submittingPrayer
-                  ? "Recording..."
-                  : hasPrayed
-                    ? "✓ Prayed"
-                    : "🙏 I Prayed"}
-              </button>
-            </div>
-          </div>
-
-          {saveMessage && (
-            <p
-              className="request-details-prayer-message"
-              role="status"
-            >
-              {saveMessage}
-            </p>
-          )}
-
-          {saveError && (
-            <p
-              className="request-details-prayer-error"
-              role="alert"
-            >
-              {saveError}
-            </p>
-          )}
-
-          {prayerMessage && (
-            <p
-              className="request-details-prayer-message"
-              role="status"
-            >
-              {prayerMessage}
-            </p>
-          )}
-
-          {prayerError && (
-            <p
-              className="request-details-prayer-error"
-              role="alert"
-            >
-              {prayerError}
-            </p>
-          )}
-
-          {/* Comments */}
-          <section className="request-details-comments">
-            <div className="request-details-comments-header">
-              <h2>Comments ({comments.length})</h2>
-
-              <select
-                aria-label="Sort comments"
-                value={commentSort}
-                onChange={(event) =>
-                  setCommentSort(event.target.value)
-                }
-                className="request-details-comments-sort"
-              >
-                <option value="newest">Newest</option>
-                <option value="oldest">Oldest</option>
-              </select>
-            </div>
-
-            {/* Comment form */}
-            <form
-              className="request-details-comment-form"
-              onSubmit={handleCommentSubmit}
-            >
-              <div className="request-details-comment-avatar">
-                {currentUserId ? "You" : "?"}
+        <div className="request-details-grid">
+          <div className="request-details-main">
+            {/* Request heading */}
+            <div className="request-details-hero">
+              <div className="request-details-hero-icon">
+                <CategoryIcon
+                  category={request.categories?.name}
+                />
               </div>
 
-              <label
-                htmlFor="prayer-comment"
-                className="request-details-visually-hidden"
-              >
-                Write a comment
-              </label>
+              {/* Title and metadata only */}
+              <div className="request-details-hero-content">
+                <h1 className="request-details-title">
+                  {request.title}
+                </h1>
 
-              <input
-                id="prayer-comment"
-                type="text"
-                maxLength={1000}
-                value={commentText}
-                onChange={(event) =>
-                  setCommentText(event.target.value)
-                }
-                placeholder="Write a comment..."
-                disabled={
-                  submittingComment ||
-                  !requestAcceptsActivity
-                }
-                className="request-details-comment-input"
-              />
+                <div className="request-details-meta">
+                  <span className="request-details-category">
+                    {request.categories?.name || "Other"}
+                  </span>
 
-              <button
-                type="submit"
-                className="request-details-comment-submit"
-                disabled={
-                  submittingComment ||
-                  !commentText.trim() ||
-                  !requestAcceptsActivity
-                }
-              >
-                {submittingComment ? "Posting..." : "Post"}
-              </button>
-            </form>
+                  <span>
+                    {request.visibility === "private"
+                      ? "Private"
+                      : "Public"}
+                  </span>
 
-            {!requestAcceptsActivity && (
-              <p className="request-details-comments-note">
-                Comments are closed for this request.
-              </p>
-            )}
+                  <span>
+                    {formatDate(request.created_at)}
+                  </span>
 
-            {commentMessage && (
+                  {request.is_anonymous && (
+                    <span>Anonymous</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Request actions */}
+              <div className="request-details-actions">
+                <button
+                  type="button"
+                  className={`request-details-save-button${
+                    savedId ? " is-saved" : ""
+                  }`}
+                  onClick={handleSaveRequest}
+                  disabled={
+                    !saveReady ||
+                    saving ||
+                    (isArchived && !savedId)
+                  }
+                  aria-pressed={Boolean(savedId)}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 4h14v17l-7-4-7 4V4Z" />
+                  </svg>
+
+                  {saving
+                    ? "Saving..."
+                    : savedId
+                      ? "Saved"
+                      : "Save Request"}
+                </button>
+
+                <button
+                  type="button"
+                  className={`request-details-pray-button${
+                    hasPrayed ? " is-prayed" : ""
+                  }`}
+                  onClick={handlePray}
+                  disabled={
+                    !prayerReady ||
+                    hasPrayed ||
+                    submittingPrayer ||
+                    !requestAcceptsActivity
+                  }
+                >
+                  {submittingPrayer
+                    ? "Recording..."
+                    : hasPrayed
+                      ? "✓ Prayed"
+                      : "🙏 I Prayed"}
+
+                  <span>
+                    ({request.prayed_count ?? 0})
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Action messages */}
+            {saveMessage && (
               <p
                 className="request-details-prayer-message"
                 role="status"
               >
-                {commentMessage}
+                {saveMessage}
               </p>
             )}
 
-            {commentsError && (
+            {saveError && (
               <p
                 className="request-details-prayer-error"
                 role="alert"
               >
-                {commentsError}
+                {saveError}
               </p>
             )}
 
-            {/* Comment list */}
-            {commentsLoading ? (
+            {prayerMessage && (
               <p
-                className="request-details-comments-note"
+                className="request-details-prayer-message"
                 role="status"
               >
-                Loading comments...
+                {prayerMessage}
               </p>
-            ) : sortedComments.length === 0 ? (
-              <p className="request-details-comments-note">
-                No comments yet. Be the first to share encouragement.
-              </p>
-            ) : (
-              <div className="request-details-comments-list">
-                {sortedComments.map((comment) => {
-                  const authorName =
-                    comment.profiles?.display_name?.trim() ||
-                    "Community Member";
-
-                  return (
-                    <div
-                      key={comment.id}
-                      className="request-details-comment-item"
-                    >
-                      <div className="request-details-comment-avatar">
-                        {getInitials(authorName)}
-                      </div>
-
-                      <div className="request-details-comment-body">
-                        <div className="request-details-comment-author">
-                          <strong>{authorName}</strong>
-
-                          <time dateTime={comment.created_at}>
-                            {formatCommentDate(comment.created_at)}
-                          </time>
-                        </div>
-
-                        <p>{comment.content}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
             )}
-          </section>
-        </article>
+
+            {prayerError && !isArchived && (
+              <p
+                className="request-details-prayer-error"
+                role="alert"
+              >
+                {prayerError}
+              </p>
+            )}
+
+            {/* Full details and comments */}
+            <article className="request-details-card">
+              <div className="request-details-content">
+                <h2>Details</h2>
+
+                <p>{request.details}</p>
+              </div>
+
+              {/* Optional scripture */}
+              {request.scripture && (
+                <div className="request-details-scripture">
+                  <span className="request-details-scripture-icon">
+                    ❧
+                  </span>
+
+                  <div>
+                    <h3>Scripture</h3>
+
+                    <p>{request.scripture}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Archived requests remain read-only */}
+              {isArchived && (
+                <p
+                  className="request-details-comments-note"
+                  role="status"
+                >
+                  This request is archived or has expired.
+                  Its prayer history remains available, but new
+                  prayers and comments are closed.
+                </p>
+              )}
+
+              {/* Comments */}
+              <section className="request-details-comments">
+                <div className="request-details-comments-header">
+                  <h2>
+                    Comments ({comments.length})
+                  </h2>
+
+                  <select
+                    aria-label="Sort comments"
+                    value={commentSort}
+                    onChange={(event) =>
+                      setCommentSort(event.target.value)
+                    }
+                    className="request-details-comments-sort"
+                  >
+                    <option value="newest">
+                      Newest
+                    </option>
+
+                    <option value="oldest">
+                      Oldest
+                    </option>
+                  </select>
+                </div>
+
+                {/* Comment form */}
+                {requestAcceptsActivity ? (
+                  <form
+                    className="request-details-comment-form"
+                    onSubmit={handleCommentSubmit}
+                  >
+                    <div className="request-details-comment-avatar">
+                      {currentUserId ? "You" : "?"}
+                    </div>
+
+                    <label
+                      htmlFor="prayer-comment"
+                      className="request-details-visually-hidden"
+                    >
+                      Write a comment
+                    </label>
+
+                    <input
+                      id="prayer-comment"
+                      type="text"
+                      maxLength={1000}
+                      value={commentText}
+                      onChange={(event) =>
+                        setCommentText(event.target.value)
+                      }
+                      placeholder="Write a comment..."
+                      disabled={submittingComment}
+                      className="request-details-comment-input"
+                    />
+
+                    <button
+                      type="submit"
+                      className="request-details-comment-submit"
+                      disabled={
+                        submittingComment ||
+                        !commentText.trim()
+                      }
+                    >
+                      {submittingComment
+                        ? "Posting..."
+                        : "Post"}
+                    </button>
+                  </form>
+                ) : (
+                  <p className="request-details-comments-note">
+                    Comments are closed for this request.
+                  </p>
+                )}
+
+                {commentMessage && (
+                  <p
+                    className="request-details-prayer-message"
+                    role="status"
+                  >
+                    {commentMessage}
+                  </p>
+                )}
+
+                {commentsError && (
+                  <p
+                    className="request-details-prayer-error"
+                    role="alert"
+                  >
+                    {commentsError}
+                  </p>
+                )}
+
+                {/* Comment list */}
+                {commentsLoading ? (
+                  <p
+                    className="request-details-comments-note"
+                    role="status"
+                  >
+                    Loading comments...
+                  </p>
+                ) : sortedComments.length === 0 ? (
+                  <p className="request-details-comments-note">
+                    No comments yet. Be the first to share
+                    encouragement.
+                  </p>
+                ) : (
+                  <div className="request-details-comments-list">
+                    {sortedComments.map((comment) => {
+                      const authorName =
+                        comment.profiles?.display_name?.trim() ||
+                        "Community Member";
+
+                      return (
+                        <div
+                          key={comment.id}
+                          className="request-details-comment-item"
+                        >
+                          <div className="request-details-comment-avatar">
+                            {getInitials(authorName)}
+                          </div>
+
+                          <div className="request-details-comment-body">
+                            <div className="request-details-comment-author">
+                              <strong>
+                                {authorName}
+                              </strong>
+
+                              <time dateTime={comment.created_at}>
+                                {formatCommentDate(
+                                  comment.created_at
+                                )}
+                              </time>
+                            </div>
+
+                            <p>{comment.content}</p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            </article>
+          </div>
+
+          {/* Information sidebar */}
+          <aside className="request-details-sidebar">
+            <section className="request-details-info-card">
+              <h2>Request Information</h2>
+
+              <div className="request-details-info-row">
+                <span>Status</span>
+
+                <strong
+                  className={`request-details-status ${
+                    isArchived
+                      ? "is-archived"
+                      : request.status === "answered"
+                        ? "is-answered"
+                        : "is-active"
+                  }`}
+                >
+                  {isArchived
+                    ? "Archived"
+                    : request.status}
+                </strong>
+              </div>
+
+              <div className="request-details-info-row">
+                <span>Category</span>
+
+                <strong>
+                  {request.categories?.name || "Other"}
+                </strong>
+              </div>
+
+              <div className="request-details-info-row">
+                <span>Visibility</span>
+
+                <strong>
+                  {request.visibility === "private"
+                    ? "Private"
+                    : "Public"}
+                </strong>
+              </div>
+
+              <div className="request-details-info-row">
+                <span>Created</span>
+
+                <strong>
+                  {formatDate(request.created_at)}
+                </strong>
+              </div>
+            </section>
+
+            {/* People Praying */}
+            <section className="request-details-info-card">
+              <div className="request-details-sidebar-heading">
+                <h2>People Praying</h2>
+
+                <span>
+                  {request.prayed_count ?? 0}{" "}
+                  {(request.prayed_count ?? 0) === 1
+                    ? "person"
+                    : "people"}
+                </span>
+              </div>
+
+              <div className="request-details-praying-count">
+                <img
+                  src={peoplePrayingIcon}
+                  alt=""
+                  className="request-details-praying-icon"
+                />
+
+                <p>
+                  Thank you for lifting this request in prayer.
+                </p>
+              </div>
+            </section>
+          </aside>
+        </div>
       )}
     </section>
   );

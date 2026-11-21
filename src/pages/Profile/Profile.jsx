@@ -4,6 +4,35 @@ import { Link } from "react-router";
 import { supabase } from "../../lib/supabaseClient";
 import "./Profile.css";
 
+// Decorative botanical artwork for the profile header
+function ProfileLeaves({ side }) {
+  return (
+    <svg
+      className={`profile-botanical profile-botanical-${side}`}
+      viewBox="0 0 180 190"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M18 171C54 144 89 116 132 30"
+        stroke="#849779"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+      <path d="M40 155C14 153 8 133 14 114C31 117 44 131 40 155Z" fill="#697E65" />
+      <path d="M57 140C32 133 29 108 39 91C55 99 65 118 57 140Z" fill="#849879" />
+      <path d="M77 121C57 105 61 81 75 68C88 82 88 105 77 121Z" fill="#526D56" />
+      <path d="M95 98C78 79 84 55 101 45C112 64 107 84 95 98Z" fill="#92A185" />
+      <path d="M113 69C99 48 110 25 129 19C136 38 129 57 113 69Z" fill="#70896B" />
+      <path d="M42 154C58 135 83 136 97 148C79 165 59 166 42 154Z" fill="#99A88B" />
+      <path d="M68 133C86 111 109 115 120 128C105 144 84 146 68 133Z" fill="#607B61" />
+      <path d="M91 106C112 89 133 96 141 112C124 123 104 121 91 106Z" fill="#A6B197" />
+      <path d="M112 76C132 58 152 66 159 82C144 94 125 92 112 76Z" fill="#728B6D" />
+      <path d="M22 170C56 149 94 111 132 30" stroke="#D9C79D" strokeWidth="1" opacity=".8" />
+    </svg>
+  );
+}
+
 function Profile() {
   const [profile, setProfile] = useState(null);
   const [email, setEmail] = useState("");
@@ -13,14 +42,14 @@ function Profile() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Tracks profile settings
+  // Profile settings
   const [displayNameInput, setDisplayNameInput] = useState("");
   const [bioInput, setBioInput] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
   const [profileError, setProfileError] = useState("");
 
-  // Tracks password changes
+  // Password and email verification
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -31,24 +60,21 @@ function Profile() {
   const [passwordMessage, setPasswordMessage] = useState("");
   const [passwordError, setPasswordError] = useState("");
 
-  // Tracks request updates
+  // Request management
   const [savingRequestId, setSavingRequestId] = useState(null);
   const [actionError, setActionError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [deletingRequestId, setDeletingRequestId] = useState(null);
 
-  // Tracks saved prayer requests
+  // Saved requests
   const [savedRequests, setSavedRequests] = useState([]);
   const [savedLoading, setSavedLoading] = useState(true);
   const [savedError, setSavedError] = useState("");
 
-  // Tracks request deletion
-  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
-  const [deletingRequestId, setDeletingRequestId] = useState(null);
-
   useEffect(() => {
     let active = true;
 
-    // Loads the signed-in user's profile and activity
     async function loadProfile() {
       setLoading(true);
       setError("");
@@ -73,7 +99,7 @@ function Profile() {
         ] = await Promise.all([
           supabase
             .from("profiles")
-            .select("display_name, bio, created_at")
+            .select("display_name, bio, created_at, avatar_url")
             .eq("id", user.id)
             .single(),
 
@@ -90,7 +116,6 @@ function Profile() {
             .select("*", { count: "exact", head: true })
             .eq("user_id", user.id),
 
-          // Loads requests saved by this user
           supabase
             .from("saved_requests")
             .select(`
@@ -105,9 +130,7 @@ function Profile() {
                 status,
                 prayed_count,
                 created_at,
-                categories (
-                  name
-                )
+                categories (name)
               )
             `)
             .eq("user_id", user.id)
@@ -121,11 +144,15 @@ function Profile() {
           requestsResult.error ||
           prayersResult.error
         ) {
-          throw new Error("Unable to load your profile information.");
+          throw new Error(
+            "Unable to load your profile information."
+          );
         }
 
         setProfile(profileResult.data);
-        setDisplayNameInput(profileResult.data.display_name ?? "");
+        setDisplayNameInput(
+          profileResult.data.display_name ?? ""
+        );
         setBioInput(profileResult.data.bio ?? "");
         setEmail(user.email ?? "");
         setRequests(requestsResult.data ?? []);
@@ -137,7 +164,9 @@ function Profile() {
             savedResult.error
           );
           setSavedRequests([]);
-          setSavedError("Unable to load your saved requests.");
+          setSavedError(
+            "Unable to load your saved requests."
+          );
         } else {
           setSavedRequests(
             (savedResult.data ?? []).filter(
@@ -147,7 +176,6 @@ function Profile() {
         }
       } catch (err) {
         if (!active) return;
-
         console.error("Unable to load profile:", err);
         setError(err.message || "Something went wrong.");
       } finally {
@@ -165,9 +193,12 @@ function Profile() {
     };
   }, []);
 
-  // Marks an active request as answered
+  // Mark an active prayer request as answered
   async function handleMarkAnswered(requestId) {
-    if (savingRequestId !== null || deletingRequestId !== null) {
+    if (
+      savingRequestId !== null ||
+      deletingRequestId !== null
+    ) {
       return;
     }
 
@@ -178,7 +209,8 @@ function Profile() {
     if (
       !selectedRequest ||
       selectedRequest.status !== "active" ||
-      new Date(selectedRequest.archive_at).getTime() <= Date.now()
+      new Date(selectedRequest.archive_at).getTime() <=
+        Date.now()
     ) {
       return;
     }
@@ -192,21 +224,27 @@ function Profile() {
         await supabase.auth.getUser();
 
       if (userError || !userData.user) {
-        setActionError("Please log in to manage your requests.");
+        setActionError(
+          "Please log in to manage your requests."
+        );
         return;
       }
 
-      const { data, error: updateError } = await supabase
-        .from("prayer_requests")
-        .update({ status: "answered" })
-        .eq("id", requestId)
-        .eq("user_id", userData.user.id)
-        .eq("status", "active")
-        .select("id, status, answered_at")
-        .maybeSingle();
+      const { data, error: updateError } =
+        await supabase
+          .from("prayer_requests")
+          .update({ status: "answered" })
+          .eq("id", requestId)
+          .eq("user_id", userData.user.id)
+          .eq("status", "active")
+          .select("id, status, answered_at")
+          .maybeSingle();
 
       if (updateError) {
-        console.error("Unable to update request:", updateError);
+        console.error(
+          "Unable to update request:",
+          updateError
+        );
         setActionError(
           "Unable to update the request. Please try again."
         );
@@ -224,7 +262,6 @@ function Profile() {
         return;
       }
 
-      // Updates the list without a refresh
       setRequests((previous) =>
         previous.map((request) =>
           request.id === requestId
@@ -237,7 +274,6 @@ function Profile() {
         )
       );
 
-      // Updates saved copies of the same request
       setSavedRequests((previous) =>
         previous.map((saved) =>
           saved.prayer_requests?.id === requestId
@@ -257,15 +293,20 @@ function Profile() {
       );
     } catch (err) {
       console.error("Request update error:", err);
-      setActionError("Something went wrong. Please try again.");
+      setActionError(
+        "Something went wrong. Please try again."
+      );
     } finally {
       setSavingRequestId(null);
     }
   }
 
-  // Opens the delete confirmation
+  // Start a request deletion
   function handleDeletePrompt(requestId) {
-    if (savingRequestId !== null || deletingRequestId !== null) {
+    if (
+      savingRequestId !== null ||
+      deletingRequestId !== null
+    ) {
       return;
     }
 
@@ -274,13 +315,12 @@ function Profile() {
     setActionMessage("");
   }
 
-  // Cancels the delete confirmation
   function handleCancelDelete() {
     if (deletingRequestId !== null) return;
     setConfirmDeleteId(null);
   }
 
-  // Permanently deletes an owned request
+  // Delete only the signed-in user's request
   async function handleDeleteRequest(requestId) {
     if (
       confirmDeleteId !== requestId ||
@@ -305,19 +345,25 @@ function Profile() {
         await supabase.auth.getUser();
 
       if (userError || !userData.user) {
-        setActionError("Please log in to delete your request.");
+        setActionError(
+          "Please log in to delete your request."
+        );
         return;
       }
 
-      const { data, error: deleteError } = await supabase
-        .from("prayer_requests")
-        .delete()
-        .eq("id", requestId)
-        .eq("user_id", userData.user.id)
-        .select("id");
+      const { data, error: deleteError } =
+        await supabase
+          .from("prayer_requests")
+          .delete()
+          .eq("id", requestId)
+          .eq("user_id", userData.user.id)
+          .select("id");
 
       if (deleteError) {
-        console.error("Unable to delete request:", deleteError);
+        console.error(
+          "Unable to delete request:",
+          deleteError
+        );
         setActionError(
           "Unable to delete this request. Please try again."
         );
@@ -331,12 +377,12 @@ function Profile() {
         return;
       }
 
-      // Removes the deleted request from the profile
       setRequests((previous) =>
-        previous.filter((request) => request.id !== requestId)
+        previous.filter(
+          (request) => request.id !== requestId
+        )
       );
 
-      // Database cascade removes bookmarks for deleted requests
       setSavedRequests((previous) =>
         previous.filter(
           (saved) => saved.request_id !== requestId
@@ -349,13 +395,15 @@ function Profile() {
       );
     } catch (err) {
       console.error("Request deletion error:", err);
-      setActionError("Something went wrong. Please try again.");
+      setActionError(
+        "Something went wrong. Please try again."
+      );
     } finally {
       setDeletingRequestId(null);
     }
   }
 
-  // Saves the user's display name and biography
+  // Save display name and biography
   async function handleProfileSave(event) {
     event.preventDefault();
     if (savingProfile) return;
@@ -366,13 +414,20 @@ function Profile() {
     setProfileError("");
     setProfileMessage("");
 
-    if (displayName.length < 2 || displayName.length > 50) {
-      setProfileError("Display name must be 2 to 50 characters.");
+    if (
+      displayName.length < 2 ||
+      displayName.length > 50
+    ) {
+      setProfileError(
+        "Display name must be 2 to 50 characters."
+      );
       return;
     }
 
     if (bio.length > 500) {
-      setProfileError("Biography must be 500 characters or fewer.");
+      setProfileError(
+        "Biography must be 500 characters or fewer."
+      );
       return;
     }
 
@@ -383,38 +438,51 @@ function Profile() {
         await supabase.auth.getUser();
 
       if (userError || !userData.user) {
-        setProfileError("Please log in to update your profile.");
+        setProfileError(
+          "Please log in to update your profile."
+        );
         return;
       }
 
-      const { data, error: updateError } = await supabase
-        .from("profiles")
-        .update({ display_name: displayName, bio })
-        .eq("id", userData.user.id)
-        .select("display_name, bio")
-        .maybeSingle();
+      const { data, error: updateError } =
+        await supabase
+          .from("profiles")
+          .update({ display_name: displayName, bio })
+          .eq("id", userData.user.id)
+          .select("display_name, bio")
+          .maybeSingle();
 
       if (updateError || !data) {
-        console.error("Unable to save profile:", updateError);
+        console.error(
+          "Unable to save profile:",
+          updateError
+        );
         setProfileError(
           "Unable to save your profile. Please try again."
         );
         return;
       }
 
-      setProfile((previous) => ({ ...previous, ...data }));
+      setProfile((previous) => ({
+        ...previous,
+        ...data,
+      }));
       setDisplayNameInput(data.display_name);
       setBioInput(data.bio ?? "");
-      setProfileMessage("Your profile was updated successfully.");
+      setProfileMessage(
+        "Your profile was updated successfully."
+      );
     } catch (err) {
       console.error("Profile update error:", err);
-      setProfileError("Something went wrong. Please try again.");
+      setProfileError(
+        "Something went wrong. Please try again."
+      );
     } finally {
       setSavingProfile(false);
     }
   }
 
-  // Sends a verification code for older sessions
+  // Send an email code for reauthentication
   async function handleSendVerificationCode() {
     if (sendingCode || savingPassword) return;
 
@@ -447,7 +515,7 @@ function Profile() {
     }
   }
 
-  // Updates the password through Supabase Auth
+  // Change password using Supabase Auth
   async function handlePasswordChange(event) {
     event.preventDefault();
     if (savingPassword || sendingCode) return;
@@ -456,7 +524,9 @@ function Profile() {
     setPasswordMessage("");
 
     if (!currentPassword) {
-      setPasswordError("Enter your current password.");
+      setPasswordError(
+        "Enter your current password."
+      );
       return;
     }
 
@@ -480,12 +550,16 @@ function Profile() {
     }
 
     if (newPassword !== confirmPassword) {
-      setPasswordError("Passwords do not match.");
+      setPasswordError(
+        "Passwords do not match."
+      );
       return;
     }
 
     if (codeSent && !verificationCode.trim()) {
-      setPasswordError("Enter the email verification code.");
+      setPasswordError(
+        "Enter the email verification code."
+      );
       return;
     }
 
@@ -524,24 +598,33 @@ function Profile() {
       setConfirmPassword("");
       setVerificationCode("");
       setCodeSent(false);
-      setPasswordMessage("Your password was updated successfully.");
+      setPasswordMessage(
+        "Your password was updated successfully."
+      );
     } catch (err) {
-      console.error("Password update error:", err);
-      setPasswordError("Something went wrong. Please try again.");
+      console.error(
+        "Password update error:",
+        err
+      );
+      setPasswordError(
+        "Something went wrong. Please try again."
+      );
     } finally {
       setSavingPassword(false);
     }
   }
 
-  // Formats dates on the profile
   function formatDate(date) {
     if (!date) return "Not available";
 
-    return new Date(date).toLocaleDateString("en-US", {
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    });
+    return new Date(date).toLocaleDateString(
+      "en-US",
+      {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      }
+    );
   }
 
   function getInitials(name) {
@@ -559,15 +642,23 @@ function Profile() {
     profile?.display_name || "Community Member";
 
   const answeredCount = requests.filter(
-    (request) => request.status === "answered"
+    (request) =>
+      request.status === "answered" ||
+      Boolean(request.answered_at)
   ).length;
 
   const archivedRequests = requests.filter(
-    (request) => request.status === "archived"
+    (request) =>
+      request.status === "archived" ||
+      new Date(request.archive_at).getTime() <=
+        Date.now()
   );
 
   const currentRequests = requests.filter(
-    (request) => request.status !== "archived"
+    (request) =>
+      request.status !== "archived" &&
+      new Date(request.archive_at).getTime() >
+        Date.now()
   );
 
   const archivedCount = archivedRequests.length;
@@ -575,7 +666,9 @@ function Profile() {
   if (loading) {
     return (
       <section className="profile-page">
-        <p role="status">Loading your profile...</p>
+        <p role="status">
+          Loading your profile...
+        </p>
       </section>
     );
   }
@@ -583,7 +676,10 @@ function Profile() {
   if (error) {
     return (
       <section className="profile-page">
-        <p className="profile-error" role="alert">
+        <p
+          className="profile-error"
+          role="alert"
+        >
           {error}
         </p>
       </section>
@@ -601,22 +697,63 @@ function Profile() {
 
       <div className="profile-layout">
         <div className="profile-main">
-          {/* User information */}
+          {/* Redesigned botanical profile header */}
           <div className="profile-card profile-user-card">
-            <div className="profile-avatar">
-              {getInitials(displayName)}
+            <div className="profile-hero-art">
+              <span className="profile-hero-cross" aria-hidden="true">
+                ✝
+              </span>
+
+              <span className="profile-hero-rays" aria-hidden="true">
+                ✦
+              </span>
+
+              <ProfileLeaves side="left" />
+              <ProfileLeaves side="right" />
+
+              <div className="profile-avatar-frame">
+                <div className="profile-avatar">
+                  {profile?.avatar_url ? (
+                    <img
+                      src={profile.avatar_url}
+                      alt={`${displayName}'s profile`}
+                      className="profile-avatar-image"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <span>{getInitials(displayName)}</span>
+                  )}
+                </div>
+              </div>
             </div>
 
             <div className="profile-user-details">
               <h2>{displayName}</h2>
-              <p>
-                {profile?.bio ||
-                  "Faithfully praying together."}
-              </p>
-              <span>{email}</span>
-              <span>
-                Member since {formatDate(profile?.created_at)}
-              </span>
+
+              <div
+                className="profile-hero-divider"
+                aria-hidden="true"
+              >
+                <span />
+                <svg
+                  viewBox="0 0 28 22"
+                  width="28"
+                  height="22"
+                  fill="none"
+                >
+                  <path
+                    d="M3 19C9 12 14 9 24 3"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M9 14C2 14 2 8 3 5C9 6 12 10 9 14ZM15 10C12 4 17 1 22 1C23 6 20 10 15 10ZM16 11C23 8 26 12 27 15C22 18 18 16 16 11Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                <span />
+              </div>
             </div>
           </div>
 
@@ -688,7 +825,9 @@ function Profile() {
               id="profile-tab-settings"
               aria-selected={activeTab === "settings"}
               aria-controls="profile-panel"
-              className={activeTab === "settings" ? "active" : ""}
+              className={
+                activeTab === "settings" ? "active" : ""
+              }
               onClick={() => setActiveTab("settings")}
             >
               Settings
@@ -700,9 +839,9 @@ function Profile() {
             role="tabpanel"
             aria-labelledby={`profile-tab-${activeTab}`}
           >
+            {/* Overview */}
             {activeTab === "overview" && (
               <>
-                {/* Real prayer statistics */}
                 <div className="profile-card">
                   <h2 className="profile-section-title">
                     My Prayer Summary
@@ -765,12 +904,12 @@ function Profile() {
 
                   {currentRequests.length === 0 ? (
                     <p className="profile-muted">
-                      You haven't submitted any prayer requests yet.
+                      You haven't submitted any current
+                      prayer requests.
                     </p>
                   ) : (
-                    currentRequests
-                      .slice(0, 3)
-                      .map((request) => (
+                    currentRequests.slice(0, 3).map(
+                      (request) => (
                         <Link
                           key={request.id}
                           to={`/requests/${request.id}`}
@@ -781,12 +920,14 @@ function Profile() {
                             {formatDate(request.created_at)}
                           </span>
                         </Link>
-                      ))
+                      )
+                    )
                   )}
                 </div>
               </>
             )}
 
+            {/* My Requests */}
             {activeTab === "requests" && (
               <div className="profile-card">
                 <div className="profile-section-heading">
@@ -808,7 +949,6 @@ function Profile() {
                   </Link>
                 </div>
 
-                {/* Request action feedback */}
                 {actionMessage && (
                   <p
                     className="profile-action-success"
@@ -829,7 +969,8 @@ function Profile() {
 
                 {currentRequests.length === 0 ? (
                   <p className="profile-muted">
-                    You haven't created any prayer requests yet.
+                    You haven't created any current
+                    prayer requests.
                   </p>
                 ) : (
                   <div className="profile-requests-list">
@@ -839,7 +980,6 @@ function Profile() {
                           <div className="profile-request-information">
                             <div className="profile-request-heading">
                               <h3>{request.title}</h3>
-
                               <span
                                 className={`profile-status profile-status-${request.status}`}
                               >
@@ -853,20 +993,17 @@ function Profile() {
                               <span>
                                 {formatDate(request.created_at)}
                               </span>
-
                               <span>
                                 {request.visibility === "private"
                                   ? "Private"
                                   : "Public"}
                               </span>
-
                               <span>
                                 🙏 {request.prayed_count ?? 0} prayers
                               </span>
                             </div>
                           </div>
 
-                          {/* Request management actions */}
                           <div className="profile-request-actions">
                             <Link
                               to={`/requests/${request.id}`}
@@ -918,7 +1055,6 @@ function Profile() {
                           </div>
                         </div>
 
-                        {/* Explicit deletion confirmation */}
                         {confirmDeleteId === request.id && (
                           <div
                             className="profile-delete-confirmation"
@@ -927,9 +1063,7 @@ function Profile() {
                             aria-labelledby={`delete-title-${request.id}`}
                             aria-describedby={`delete-description-${request.id}`}
                           >
-                            <h4
-                              id={`delete-title-${request.id}`}
-                            >
+                            <h4 id={`delete-title-${request.id}`}>
                               Delete this prayer request?
                             </h4>
 
@@ -991,7 +1125,6 @@ function Profile() {
                     <h2 className="profile-section-title">
                       Saved Requests
                     </h2>
-
                     <p className="profile-muted">
                       Prayer requests you've saved to revisit.
                     </p>
@@ -999,7 +1132,10 @@ function Profile() {
                 </div>
 
                 {savedLoading ? (
-                  <p className="profile-muted" role="status">
+                  <p
+                    className="profile-muted"
+                    role="status"
+                  >
                     Loading saved requests...
                   </p>
                 ) : savedError ? (
@@ -1012,9 +1148,9 @@ function Profile() {
                 ) : savedRequests.length === 0 ? (
                   <div className="profile-saved-empty">
                     <p className="profile-muted">
-                      You haven't saved any prayer requests yet.
+                      You haven't saved any prayer
+                      requests yet.
                     </p>
-
                     <Link
                       to="/requests"
                       className="profile-add-link"
@@ -1025,7 +1161,8 @@ function Profile() {
                 ) : (
                   <div className="profile-requests-list">
                     {savedRequests.map((saved) => {
-                      const request = saved.prayer_requests;
+                      const request =
+                        saved.prayer_requests;
 
                       return (
                         <div
@@ -1090,6 +1227,7 @@ function Profile() {
                     <h2 className="profile-section-title">
                       Archived Requests
                     </h2>
+
                     <p className="profile-muted">
                       Your past prayer requests are kept here
                       for reflection. Archived requests cannot
@@ -1098,10 +1236,23 @@ function Profile() {
                   </div>
                 </div>
 
+                {actionMessage && (
+                  <p className="profile-action-success" role="status">
+                    {actionMessage}
+                  </p>
+                )}
+
+                {actionError && (
+                  <p className="profile-action-error" role="alert">
+                    {actionError}
+                  </p>
+                )}
+
                 {archivedRequests.length === 0 ? (
                   <p className="profile-muted">
-                    You don't have any archived prayer requests
-                    yet. Requests move here after 14 days.
+                    You don't have any archived prayer
+                    requests yet. Requests move here
+                    after 14 days.
                   </p>
                 ) : (
                   <div className="profile-requests-list">
@@ -1113,7 +1264,6 @@ function Profile() {
                         <div className="profile-request-information">
                           <div className="profile-request-heading">
                             <h3>{request.title}</h3>
-
                             <span className="profile-status profile-status-archived">
                               Archived
                             </span>
@@ -1155,7 +1305,69 @@ function Profile() {
                           >
                             View Archive
                           </Link>
+
+                          <button
+                            type="button"
+                            className="profile-delete-button"
+                            disabled={
+                              savingRequestId !== null ||
+                              deletingRequestId !== null
+                            }
+                            onClick={() =>
+                              handleDeletePrompt(request.id)
+                            }
+                          >
+                            Delete Request
+                          </button>
                         </div>
+
+                        {confirmDeleteId === request.id && (
+                          <div
+                            className="profile-delete-confirmation"
+                            role="alertdialog"
+                            aria-modal="false"
+                            aria-labelledby={`archive-delete-title-${request.id}`}
+                            aria-describedby={`archive-delete-description-${request.id}`}
+                          >
+                            <h4 id={`archive-delete-title-${request.id}`}>
+                              Permanently delete this archived request?
+                            </h4>
+
+                            <p id={`archive-delete-description-${request.id}`}>
+                              This cannot be undone. The request and its
+                              related comments, prayers, and saved bookmarks
+                              will be removed.
+                            </p>
+
+                            <p className="profile-delete-target">
+                              {request.title}
+                            </p>
+
+                            <div className="profile-delete-confirm-actions">
+                              <button
+                                type="button"
+                                className="profile-delete-cancel"
+                                disabled={deletingRequestId !== null}
+                                onClick={handleCancelDelete}
+                              >
+                                Cancel
+                              </button>
+
+                              <button
+                                type="button"
+                                className="profile-delete-confirm-button"
+                                disabled={deletingRequestId !== null}
+                                onClick={() =>
+                                  handleDeleteRequest(request.id)
+                                }
+                              >
+                                {deletingRequestId === request.id
+                                  ? "Deleting..."
+                                  : "Yes, Delete Request"}
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </article>
                     ))}
                   </div>
@@ -1163,7 +1375,7 @@ function Profile() {
               </div>
             )}
 
-            {/* Profile settings */}
+            {/* Profile Settings */}
             {activeTab === "settings" && (
               <div className="profile-settings">
                 <div className="profile-card">
@@ -1172,7 +1384,8 @@ function Profile() {
                   </h2>
 
                   <p className="profile-muted">
-                    Update how your name and biography appear to the community.
+                    Update how your name and biography
+                    appear to the community.
                   </p>
 
                   <form
@@ -1183,6 +1396,7 @@ function Profile() {
                       <label htmlFor="profile-display-name">
                         Display Name
                       </label>
+
                       <input
                         id="profile-display-name"
                         type="text"
@@ -1196,6 +1410,7 @@ function Profile() {
                         }
                         disabled={savingProfile}
                       />
+
                       <span>2–50 characters</span>
                     </div>
 
@@ -1203,6 +1418,7 @@ function Profile() {
                       <label htmlFor="profile-bio">
                         Biography
                       </label>
+
                       <textarea
                         id="profile-bio"
                         rows={4}
@@ -1214,7 +1430,10 @@ function Profile() {
                         disabled={savingProfile}
                         placeholder="Tell the community a little about yourself..."
                       />
-                      <span>{bioInput.length}/500 characters</span>
+
+                      <span>
+                        {bioInput.length}/500 characters
+                      </span>
                     </div>
 
                     {profileError && (
@@ -1240,7 +1459,9 @@ function Profile() {
                       className="profile-settings-submit"
                       disabled={savingProfile}
                     >
-                      {savingProfile ? "Saving..." : "Save Changes"}
+                      {savingProfile
+                        ? "Saving..."
+                        : "Save Changes"}
                     </button>
                   </form>
                 </div>
@@ -1251,8 +1472,8 @@ function Profile() {
                   </h2>
 
                   <p className="profile-muted">
-                    Change your account password. Your email
-                    address will remain the same.
+                    Change your account password.
+                    Your email address will remain the same.
                   </p>
 
                   <form
@@ -1263,6 +1484,7 @@ function Profile() {
                       <label htmlFor="profile-current-password">
                         Current Password
                       </label>
+
                       <input
                         id="profile-current-password"
                         type="password"
@@ -1280,6 +1502,7 @@ function Profile() {
                       <label htmlFor="profile-new-password">
                         New Password
                       </label>
+
                       <input
                         id="profile-new-password"
                         type="password"
@@ -1292,9 +1515,11 @@ function Profile() {
                         }
                         disabled={savingPassword}
                       />
+
                       <span>
-                        At least 8 characters, including uppercase,
-                        lowercase, a number, and a symbol.
+                        At least 8 characters, including
+                        uppercase, lowercase, a number,
+                        and a symbol.
                       </span>
                     </div>
 
@@ -1302,6 +1527,7 @@ function Profile() {
                       <label htmlFor="profile-confirm-password">
                         Confirm New Password
                       </label>
+
                       <input
                         id="profile-confirm-password"
                         type="password"
@@ -1320,6 +1546,7 @@ function Profile() {
                       <label htmlFor="profile-verification-code">
                         Email Verification Code (if required)
                       </label>
+
                       <input
                         id="profile-verification-code"
                         type="text"
@@ -1332,14 +1559,19 @@ function Profile() {
                         disabled={savingPassword}
                         placeholder="Enter code from email"
                       />
+
                       <span>
-                        Recently signed-in users may not need a code.
+                        Recently signed-in users may
+                        not need a code.
                       </span>
+
                       <button
                         type="button"
                         className="profile-settings-submit"
                         onClick={handleSendVerificationCode}
-                        disabled={sendingCode || savingPassword}
+                        disabled={
+                          sendingCode || savingPassword
+                        }
                       >
                         {sendingCode
                           ? "Sending..."
@@ -1370,7 +1602,9 @@ function Profile() {
                     <button
                       type="submit"
                       className="profile-settings-submit"
-                      disabled={savingPassword || sendingCode}
+                      disabled={
+                        savingPassword || sendingCode
+                      }
                     >
                       {savingPassword
                         ? "Updating..."
@@ -1383,7 +1617,7 @@ function Profile() {
           </div>
         </div>
 
-        {/* Right sidebar */}
+        {/* About You and Archive summary */}
         <aside className="profile-sidebar">
           <div className="profile-card">
             <h2 className="profile-section-title">

@@ -1,5 +1,6 @@
 
 import { NavLink } from "react-router";
+import pray4meLogo from "../../assets/images/logos/pray4me-logo.png";
 
 // Navigation icons
 import {
@@ -41,19 +42,18 @@ function Sidebar({ isOpen = false, onClose }) {
     >
       {/* App branding */}
       <div className="sidebar-brand">
-        <span className="sidebar-brand-icon">
-          🙏
-        </span>
-
-        <div>
-          <p className="sidebar-brand-name">
-            Pray For Me
-          </p>
-
-          <p className="sidebar-brand-tagline">
-            Faith. Hope. Community.
-          </p>
-        </div>
+        <NavLink
+          to="/"
+          className="sidebar-brand-link"
+          aria-label="Pray 4 Me - Home"
+          onClick={onClose}
+        >
+          <img
+            src={pray4meLogo}
+            alt="Pray 4 Me"
+            className="sidebar-brand-logo"
+          />
+        </NavLink>
 
         {/* Visible only on mobile */}
         <button
@@ -101,6 +101,55 @@ function Sidebar({ isOpen = false, onClose }) {
           );
         })}
       </nav>
+
+      {/* Sidebar scripture */}
+      <div className="sidebar-scripture">
+        <span className="sidebar-scripture-mark" aria-hidden="true">
+          “
+        </span>
+
+        <p>
+          Do not be anxious about anything, but in
+          everything, by prayer...
+        </p>
+
+        <span className="sidebar-scripture-reference">
+          Philippians 4:6
+        </span>
+
+        <svg
+          className="sidebar-scripture-leaves"
+          viewBox="0 0 120 80"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M5 73C35 66 69 44 104 9"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          />
+          <path
+            d="M29 62C15 45 16 35 20 30C34 39 38 50 29 62Z"
+            fill="currentColor"
+            opacity=".5"
+          />
+          <path
+            d="M47 52C43 31 50 20 58 15C64 31 61 44 47 52Z"
+            fill="currentColor"
+            opacity=".6"
+          />
+          <path
+            d="M66 39C79 40 90 34 96 25C81 20 71 25 66 39Z"
+            fill="currentColor"
+            opacity=".55"
+          />
+          <path
+            d="M84 24C84 11 91 4 102 2C104 14 98 22 84 24Z"
+            fill="currentColor"
+            opacity=".45"
+          />
+        </svg>
+      </div>
     </aside>
   );
 }

@@ -2,6 +2,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { supabase } from "../../lib/supabaseClient";
+import prayersOfferedIcon from "../../assets/images/logos/prayers_offered.png";
+import requestsCreatedIcon from "../../assets/images/logos/requests_created.png";
+import prayersReceivedIcon from "../../assets/images/logos/prayers_received.png";
+import streakFlameIcon from "../../assets/images/logos/Streak_Flame.png";
 import "./Home.css";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -97,7 +101,6 @@ function shortenText(value, maxLength = 140) {
   return `${text.slice(0, maxLength - 3).trimEnd()}...`;
 }
 
-// Uses outline icons consistent with the Dashboard design
 function ActivityIcon({ type }) {
   if (type === "comment") {
     return (
@@ -137,44 +140,24 @@ function ActivityIcon({ type }) {
 function Home() {
   const navigate = useNavigate();
 
-  const [displayName, setDisplayName] =
-    useState("Friend");
-
+  const [displayName, setDisplayName] = useState("Friend");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   // Recent Activity
-  const [notifications, setNotifications] =
-    useState([]);
-
-  const [commentPreviews, setCommentPreviews] =
-    useState({});
-
-  const [notificationError, setNotificationError] =
-    useState("");
-
+  const [notifications, setNotifications] = useState([]);
+  const [commentPreviews, setCommentPreviews] = useState({});
+  const [notificationError, setNotificationError] = useState("");
   const [openingNotificationId, setOpeningNotificationId] =
     useState(null);
 
   // Dashboard statistics
-  const [prayersOffered, setPrayersOffered] =
-    useState(0);
-
-  const [prayersReceived, setPrayersReceived] =
-    useState(0);
-
-  const [requestsCreated, setRequestsCreated] =
-    useState(0);
-
-  const [weeklyPrayers, setWeeklyPrayers] =
-    useState([]);
-
-  const [weeklyComments, setWeeklyComments] =
-    useState(0);
-
-  const [weeklyRequests, setWeeklyRequests] =
-    useState(0);
-
+  const [prayersOffered, setPrayersOffered] = useState(0);
+  const [prayersReceived, setPrayersReceived] = useState(0);
+  const [requestsCreated, setRequestsCreated] = useState(0);
+  const [weeklyPrayers, setWeeklyPrayers] = useState([]);
+  const [weeklyComments, setWeeklyComments] = useState(0);
+  const [weeklyRequests, setWeeklyRequests] = useState(0);
   const [streak, setStreak] = useState(0);
 
   useEffect(() => {
@@ -217,9 +200,7 @@ function Home() {
 
           supabase
             .from("prayer_requests")
-            .select(
-              "id, created_at, prayed_count"
-            )
+            .select("id, created_at, prayed_count")
             .eq("user_id", user.id),
 
           supabase
@@ -275,11 +256,8 @@ function Home() {
           name?.split(/\s+/)[0] || "Friend"
         );
 
-        const ownRequests =
-          requestsResult.data ?? [];
-
-        const ownPrayers =
-          prayersResult.data ?? [];
+        const ownRequests = requestsResult.data ?? [];
+        const ownPrayers = prayersResult.data ?? [];
 
         // Impact Summary
         setRequestsCreated(ownRequests.length);
@@ -374,9 +352,7 @@ function Home() {
               (comments ?? []).forEach(
                 (comment) => {
                   previews[comment.id] =
-                    shortenText(
-                      comment.content
-                    );
+                    shortenText(comment.content);
                 }
               );
 
@@ -398,9 +374,7 @@ function Home() {
             error: commentsError,
           } = await supabase
             .from("prayer_comments")
-            .select(
-              "id, created_at, user_id"
-            )
+            .select("id, created_at, user_id")
             .in("request_id", requestIds)
             .neq("user_id", user.id);
 
@@ -415,8 +389,7 @@ function Home() {
             setWeeklyComments(
               (comments ?? []).filter(
                 (comment) =>
-                  comment.created_at >=
-                  sevenDaysAgo
+                  comment.created_at >= sevenDaysAgo
               ).length
             );
           }
@@ -450,9 +423,7 @@ function Home() {
   }, []);
 
   // Marks the notification as read and opens the request
-  async function handleOpenNotification(
-    notification
-  ) {
+  async function handleOpenNotification(notification) {
     if (openingNotificationId !== null) {
       return;
     }
@@ -479,9 +450,7 @@ function Home() {
           error: updateError,
         } = await supabase
           .from("notifications")
-          .update({
-            is_read: true,
-          })
+          .update({ is_read: true })
           .eq("id", notification.id)
           .eq("user_id", userData.user.id)
           .select("id, is_read")
@@ -583,8 +552,7 @@ function Home() {
         </h1>
 
         <p>
-          Here's what's happening in your
-          prayer community.
+          Here's what's happening in your prayer community.
         </p>
       </header>
 
@@ -596,58 +564,43 @@ function Home() {
 
             <div className="dashboard-impact-grid">
               <div className="dashboard-impact-item">
-                <span
-                  className="dashboard-impact-icon"
-                  aria-hidden="true"
-                >
-                  ♡
-                </span>
+                <img
+                  src={prayersOfferedIcon}
+                  alt=""
+                  className="dashboard-impact-image"
+                />
 
                 <div>
-                  <strong>
-                    {prayersOffered}
-                  </strong>
-                  <span>
-                    Prayers Offered
-                  </span>
+                  <strong>{prayersOffered}</strong>
+                  <span>Prayers Offered</span>
                   <small>All time</small>
                 </div>
               </div>
 
               <div className="dashboard-impact-item">
-                <span
-                  className="dashboard-impact-icon"
-                  aria-hidden="true"
-                >
-                  🙏
-                </span>
+                <img
+                  src={requestsCreatedIcon}
+                  alt=""
+                  className="dashboard-impact-image"
+                />
 
                 <div>
-                  <strong>
-                    {requestsCreated}
-                  </strong>
-                  <span>
-                    Requests Created
-                  </span>
+                  <strong>{requestsCreated}</strong>
+                  <span>Requests Created</span>
                   <small>All time</small>
                 </div>
               </div>
 
               <div className="dashboard-impact-item">
-                <span
-                  className="dashboard-impact-icon"
-                  aria-hidden="true"
-                >
-                  🤲
-                </span>
+                <img
+                  src={prayersReceivedIcon}
+                  alt=""
+                  className="dashboard-impact-image"
+                />
 
                 <div>
-                  <strong>
-                    {prayersReceived}
-                  </strong>
-                  <span>
-                    Prayers Received
-                  </span>
+                  <strong>{prayersReceived}</strong>
+                  <span>Prayers Received</span>
                   <small>All time</small>
                 </div>
               </div>
@@ -678,11 +631,8 @@ function Home() {
             {notifications.length === 0 ? (
               <div className="dashboard-activity-empty">
                 <p>
-                  No recent activity yet.
-                  When someone prays for
-                  or comments on your
-                  requests, you'll see
-                  it here.
+                  No recent activity yet. When someone prays for
+                  or comments on your requests, you'll see it here.
                 </p>
               </div>
             ) : (
@@ -691,19 +641,14 @@ function Home() {
                   .slice(0, 5)
                   .map((notification) => {
                     const isPrayer =
-                      notification.type ===
-                      "prayer";
+                      notification.type === "prayer";
 
                     const requestTitle =
-                      notification
-                        .prayer_requests
-                        ?.title ||
+                      notification.prayer_requests?.title ||
                       "Your prayer request";
 
                     const commentPreview =
-                      commentPreviews[
-                        notification.source_id
-                      ];
+                      commentPreviews[notification.source_id];
 
                     const headline = isPrayer
                       ? `${requestTitle} received a prayer`
@@ -717,9 +662,7 @@ function Home() {
 
                     return (
                       <button
-                        key={
-                          notification.id
-                        }
+                        key={notification.id}
                         type="button"
                         className={`dashboard-activity-item${
                           notification.is_read
@@ -727,38 +670,24 @@ function Home() {
                             : " is-unread"
                         }`}
                         onClick={() =>
-                          handleOpenNotification(
-                            notification
-                          )
+                          handleOpenNotification(notification)
                         }
                         disabled={
-                          openingNotificationId !==
-                          null
+                          openingNotificationId !== null
                         }
                       >
                         <span className="dashboard-activity-icon">
-                          <ActivityIcon
-                            type={
-                              notification.type
-                            }
-                          />
+                          <ActivityIcon type={notification.type} />
                         </span>
 
                         <span className="dashboard-activity-copy">
-                          <strong>
-                            {headline}
-                          </strong>
-
-                          <span>
-                            {description}
-                          </span>
+                          <strong>{headline}</strong>
+                          <span>{description}</span>
                         </span>
 
                         <time
                           className="dashboard-activity-time"
-                          dateTime={
-                            notification.created_at
-                          }
+                          dateTime={notification.created_at}
                         >
                           {formatRelativeDate(
                             notification.created_at
@@ -781,11 +710,63 @@ function Home() {
               to="/add-request"
               className="dashboard-submit-link"
             >
-              <span aria-hidden="true">
-                ⊕
-              </span>
+              <span aria-hidden="true">⊕</span>
               Submit Prayer Request
             </Link>
+          </section>
+
+          {/* Featured Encouragement */}
+          <section className="dashboard-card dashboard-featured">
+            <div className="dashboard-section-heading">
+              <h2>Featured Encouragement</h2>
+
+              <Link
+                to="/requests"
+                className="dashboard-featured-view-all"
+              >
+                View all →
+              </Link>
+            </div>
+
+            <div className="dashboard-featured-content">
+              <div
+                className="dashboard-featured-art"
+                role="img"
+                aria-label="Illustration of a warm sunrise over hills"
+              >
+                <span className="dashboard-featured-sun" />
+                <span className="dashboard-featured-hill dashboard-featured-hill-back" />
+                <span className="dashboard-featured-hill dashboard-featured-hill-front" />
+
+                <span className="dashboard-featured-art-caption">
+                  Faith · Hope · Community
+                </span>
+              </div>
+
+              <div className="dashboard-featured-copy">
+                <span className="dashboard-featured-label">
+                  Welcome
+                </span>
+
+                <h3>
+                  A Special Welcome to Our Pray 4 Me Community
+                </h3>
+
+                <p>
+                  We're glad you're here. Whether you're
+                  seeking prayer or offering encouragement,
+                  this is a place to find hope, share life's
+                  moments, and walk together in faith.
+                </p>
+
+                <Link
+                  to="/requests"
+                  className="dashboard-featured-link"
+                >
+                  Explore Prayer Requests →
+                </Link>
+              </div>
+            </div>
           </section>
         </div>
 
@@ -796,8 +777,7 @@ function Home() {
             <h2>Weekly Activity</h2>
 
             <p className="dashboard-chart-description">
-              Prayers you've offered
-              over the last 7 days
+              Prayers you've offered over the last 7 days
             </p>
 
             <div
@@ -810,31 +790,25 @@ function Home() {
                 )
                 .join(", ")}`}
             >
-              {weeklyPrayers.map(
-                (day) => (
-                  <div
-                    className="dashboard-chart-column"
-                    key={day.key}
-                  >
-                    <div className="dashboard-chart-track">
-                      <div
-                        className="dashboard-chart-bar"
-                        style={{
-                          height: `${
-                            (day.count /
-                              maxWeeklyPrayers) *
-                            100
-                          }%`,
-                        }}
-                      />
-                    </div>
-
-                    <span>
-                      {day.label}
-                    </span>
+              {weeklyPrayers.map((day) => (
+                <div
+                  className="dashboard-chart-column"
+                  key={day.key}
+                >
+                  <div className="dashboard-chart-track">
+                    <div
+                      className="dashboard-chart-bar"
+                      style={{
+                        height: `${
+                          (day.count / maxWeeklyPrayers) * 100
+                        }%`,
+                      }}
+                    />
                   </div>
-                )
-              )}
+
+                  <span>{day.label}</span>
+                </div>
+              ))}
             </div>
           </section>
 
@@ -843,39 +817,23 @@ function Home() {
             <h2>This Week</h2>
 
             <div className="dashboard-week-row">
-              <span>
-                Prayers Offered
-              </span>
-              <strong>
-                {weeklyTotal}
-              </strong>
+              <span>Prayers Offered</span>
+              <strong>{weeklyTotal}</strong>
             </div>
 
             <div className="dashboard-week-row">
-              <span>
-                Requests Created
-              </span>
-              <strong>
-                {weeklyRequests}
-              </strong>
+              <span>Requests Created</span>
+              <strong>{weeklyRequests}</strong>
             </div>
 
             <div className="dashboard-week-row">
-              <span>
-                Comments Received
-              </span>
-              <strong>
-                {weeklyComments}
-              </strong>
+              <span>Comments Received</span>
+              <strong>{weeklyComments}</strong>
             </div>
 
             <div className="dashboard-week-row">
-              <span>
-                Unread Activity
-              </span>
-              <strong>
-                {unreadCount}
-              </strong>
+              <span>Unread Activity</span>
+              <strong>{unreadCount}</strong>
             </div>
           </section>
 
@@ -888,17 +846,21 @@ function Home() {
                 className="dashboard-streak-icon"
                 aria-hidden="true"
               >
-                🔥
+                <img
+                  src={streakFlameIcon}
+                  alt=""
+                  style={{
+                    display: "block",
+                    width: "48px",
+                    height: "48px",
+                    objectFit: "contain",
+                  }}
+                />
               </span>
 
               <div>
-                <strong>
-                  {streak}
-                </strong>
-
-                <span>
-                  Days of Prayer
-                </span>
+                <strong>{streak}</strong>
+                <span>Days of Prayer</span>
 
                 <small>
                   {streak > 0
@@ -919,13 +881,9 @@ function Home() {
 
         <div>
           <p>
-            The prayer of a righteous
-            person is powerful and effective.
+            The prayer of a righteous person is powerful and effective.
           </p>
-
-          <span>
-            James 5:16
-          </span>
+          <span>James 5:16</span>
         </div>
       </footer>
     </section>

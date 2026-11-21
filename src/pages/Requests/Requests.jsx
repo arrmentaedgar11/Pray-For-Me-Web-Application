@@ -1,14 +1,88 @@
-
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 // Supabase connection
 import { supabase } from "../../lib/supabaseClient";
 
+// Praying count icon
+import peoplePrayingIcon from "../../assets/images/logos/peoplepraying.png";
+
 // Page styles
 import "./Requests.css";
 
 const PAGE_SIZE = 10;
+
+// Displays an icon matching the prayer category
+function CategoryIcon({ category }) {
+  const name = (category ?? "").toLowerCase();
+
+  const iconProps = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.7,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": true,
+  };
+
+  if (name === "health") {
+    return (
+      <svg {...iconProps}>
+        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
+      </svg>
+    );
+  }
+
+  if (name === "family" || name === "relationships") {
+    return (
+      <svg {...iconProps}>
+        <circle cx="12" cy="7" r="3" />
+        <circle cx="4.5" cy="9" r="2" />
+        <circle cx="19.5" cy="9" r="2" />
+        <path d="M6 20v-3a6 6 0 0 1 12 0v3" />
+        <path d="M1 19v-3a4 4 0 0 1 4-4" />
+        <path d="M23 19v-3a4 4 0 0 0-4-4" />
+      </svg>
+    );
+  }
+
+  if (name === "work" || name === "finances") {
+    return (
+      <svg {...iconProps}>
+        <rect x="3" y="7" width="18" height="14" rx="2" />
+        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+        <path d="M3 12c5 4 13 4 18 0" />
+        <path d="M12 13v3" />
+      </svg>
+    );
+  }
+
+  if (name === "faith") {
+    return (
+      <svg {...iconProps}>
+        <path d="M12 2v20M5 9h14" />
+        <path d="M4 20h16" />
+      </svg>
+    );
+  }
+
+  if (name === "grief") {
+    return (
+      <svg {...iconProps}>
+        <path d="M12 21s-7-4-7-10a7 7 0 1 1 14 0c0 6-7 10-7 10Z" />
+        <path d="M12 7v6M9 10h6" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg {...iconProps}>
+      <path d="m21 3-7.5 18-3.8-7.7L2 9.5 21 3Z" />
+      <path d="M21 3 9.7 13.3" />
+    </svg>
+  );
+}
 
 function Requests() {
   // Stores prayer requests and loading state
@@ -110,10 +184,7 @@ function Requests() {
         }
 
         // Removes filter syntax characters from user searches
-        const safeSearch = search.replace(
-          /[^\p{L}\p{N}\s-]/gu,
-          ""
-        );
+        const safeSearch = search.replace(/[^\p{L}\p{N}\s-]/gu, "");
 
         if (safeSearch) {
           query = query.or(
@@ -128,18 +199,13 @@ function Requests() {
           .order("id", {
             ascending: sortOrder === "oldest",
           })
-          .range(
-            page * PAGE_SIZE,
-            (page + 1) * PAGE_SIZE - 1
-          );
+          .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
 
         if (!active) return;
 
         if (fetchError) {
           console.error("Unable to load requests:", fetchError);
-          setError(
-            "Unable to load prayer requests. Please try again."
-          );
+          setError("Unable to load prayer requests. Please try again.");
           setRequests([]);
           setTotalCount(0);
         } else {
@@ -150,9 +216,7 @@ function Requests() {
         if (!active) return;
 
         console.error("Request loading error:", err);
-        setError(
-          "Unable to load prayer requests. Please try again."
-        );
+        setError("Unable to load prayer requests. Please try again.");
         setRequests([]);
         setTotalCount(0);
       } finally {
@@ -183,7 +247,7 @@ function Requests() {
   function formatDate(date) {
     return new Date(date).toLocaleDateString("en-US", {
       year: "numeric",
-      month: "long",
+      month: "short",
       day: "numeric",
     });
   }
@@ -201,43 +265,54 @@ function Requests() {
       {/* Page heading */}
       <header className="requests-header">
         <div>
-          <p className="requests-eyebrow">
-            Prayer Community
-          </p>
-
-          <h1>Prayer Requests</h1>
+          <h1>Requests</h1>
 
           <p className="requests-description">
-            Explore prayer requests and support others through prayer.
+            Browse and pray for requests from the community.
           </p>
         </div>
+
+        <Link to="/add-request" className="requests-add-button">
+          <span aria-hidden="true">＋</span>
+          Submit Prayer Request
+        </Link>
       </header>
 
       {/* Search and filters */}
       <div className="requests-filters">
-        <div className="requests-filter-field">
-          <label htmlFor="requests-search">
-            Search Prayer Requests
-          </label>
-
-          <input
-            id="requests-search"
-            type="search"
-            placeholder="Search by title or prayer details..."
-            value={searchInput}
-            maxLength={100}
-            onChange={(event) => {
-              setSearchInput(event.target.value);
-              setPage(0);
-            }}
-          />
-        </div>
-
         <div className="requests-filter-grid">
+          <div className="requests-filter-field requests-search-field">
+            <label htmlFor="requests-search">Search Prayer Requests</label>
+
+            <div className="requests-search-wrap">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m16 16 5 5" />
+              </svg>
+
+              <input
+                id="requests-search"
+                type="search"
+                placeholder="Search requests..."
+                value={searchInput}
+                maxLength={100}
+                onChange={(event) => {
+                  setSearchInput(event.target.value);
+                  setPage(0);
+                }}
+              />
+            </div>
+          </div>
+
           <div className="requests-filter-field">
-            <label htmlFor="requests-category">
-              Category
-            </label>
+            <label htmlFor="requests-category">Category</label>
 
             <select
               id="requests-category"
@@ -250,10 +325,7 @@ function Requests() {
               <option value="all">All Categories</option>
 
               {categories.map((category) => (
-                <option
-                  key={category.id}
-                  value={category.id}
-                >
+                <option key={category.id} value={category.id}>
                   {category.name}
                 </option>
               ))}
@@ -261,9 +333,7 @@ function Requests() {
           </div>
 
           <div className="requests-filter-field">
-            <label htmlFor="requests-status">
-              Status
-            </label>
+            <label htmlFor="requests-status">Status</label>
 
             <select
               id="requests-status"
@@ -280,9 +350,7 @@ function Requests() {
           </div>
 
           <div className="requests-filter-field">
-            <label htmlFor="requests-sort">
-              Sort By
-            </label>
+            <label htmlFor="requests-sort">Sort By</label>
 
             <select
               id="requests-sort"
@@ -362,66 +430,61 @@ function Requests() {
               Clear Filters
             </button>
           ) : (
-            <Link to="/add-request">
-              Create a Prayer Request
-            </Link>
+            <Link to="/add-request">Create a Prayer Request</Link>
           )}
         </div>
       )}
 
-      {/* Prayer request cards */}
+      {/* Entire prayer card opens Request Details */}
       {!loading && !error && requests.length > 0 && (
         <div className="requests-list">
           {requests.map((request) => (
-            <article
+            <Link
+              to={`/requests/${request.id}`}
               className="request-card"
               key={request.id}
+              aria-label={`View prayer request: ${request.title}`}
             >
-              <div className="request-card-top">
-                <span className="request-category">
-                  {request.categories?.name || "Other"}
+              <span className="request-card-icon">
+                <CategoryIcon category={request.categories?.name} />
+              </span>
+
+              <span className="request-card-content">
+                <span className="request-card-title">{request.title}</span>
+
+                <span className="request-card-details">
+                  {request.details.length > 160
+                    ? `${request.details.slice(0, 160)}...`
+                    : request.details}
                 </span>
 
-                <span className="request-status">
-                  {request.status}
+                <span className="request-card-meta">
+                  <span className="request-category">
+                    {request.categories?.name || "Other"}
+                  </span>
+
+                  <span>{formatDate(request.created_at)}</span>
+
+                  {request.is_anonymous && <span>Anonymous</span>}
+
+                  {request.status === "answered" && (
+                    <span className="request-answered-label">Answered</span>
+                  )}
                 </span>
-              </div>
+              </span>
 
-              <h2 className="request-card-title">
-                {request.title}
-              </h2>
+              <span className="request-card-side">
+                <span className="request-prayer-count">
+                  <img
+                    src={peoplePrayingIcon}
+                    alt=""
+                    className="request-prayer-icon"
+                  />
 
-              <p className="request-card-details">
-                {request.details.length > 180
-                  ? `${request.details.slice(0, 180)}...`
-                  : request.details}
-              </p>
-
-              {request.is_anonymous && (
-                <p className="request-anonymous">
-                  Posted anonymously
-                </p>
-              )}
-
-              <div className="request-card-footer">
-                <div className="request-card-meta">
-                  <span>
-                    {formatDate(request.created_at)}
-                  </span>
-
-                  <span>
-                    🙏 {request.prayed_count ?? 0} prayers
-                  </span>
-                </div>
-
-                <Link
-                  to={`/requests/${request.id}`}
-                  className="request-view-link"
-                >
-                  View Request →
-                </Link>
-              </div>
-            </article>
+                  <span>{request.prayed_count ?? 0} praying</span>
+                </span>
+              </span>
+            </Link>
           ))}
         </div>
       )}
