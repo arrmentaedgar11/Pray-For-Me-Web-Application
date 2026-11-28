@@ -1,0 +1,152 @@
+
+/* Main background editor card */
+.background-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  background: #fffdf9;
+  border: 1px solid #e4dfd4;
+  border-radius: 14px;
+  color: #263d30;
+}
+
+/* Editor heading */
+.background-editor-heading h2 {
+  margin: 0 0 8px;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 22px;
+}
+
+.background-editor-heading p {
+  margin: 0;
+  color: #777167;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Form labels */
+.background-editor label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Background selection */
+.background-editor select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dcd7cb;
+  border-radius: 9px;
+  background: white;
+  color: #263d30;
+}
+
+/* Image upload area */
+.background-editor-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.background-editor-upload input {
+  max-width: 100%;
+}
+
+.background-editor-upload small {
+  color: #777167;
+}
+
+/* Preview section */
+.background-editor-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.background-editor-preview > span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Background image preview */
+.background-editor-preview-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  padding: 24px;
+  background-color: #f6f1e7;
+  background-size: cover;
+  background-position: center;
+  border: 1px solid #e4dfd4;
+  border-radius: 12px;
+}
+
+/* Example card in the preview */
+.background-editor-preview-card {
+  width: min(100%, 300px);
+  padding: 24px;
+  background: rgba(255, 253, 249, 0.94);
+  border: 1px solid #e4dfd4;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.background-editor-preview-card strong {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 22px;
+}
+
+.background-editor-preview-card p {
+  margin-bottom: 0;
+  color: #667761;
+}
+
+/* Publishing message */
+.background-editor-message {
+  color: #456044;
+  font-size: 14px;
+}
+
+/* Publish button */
+.background-editor-publish {
+  align-self: flex-start;
+  padding: 12px 18px;
+  background: #627b60;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.background-editor-publish:hover {
+  background: #4f674e;
+}
+
+.background-editor-publish:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Cancel button */
+.background-editor-cancel {
+  align-self: flex-start;
+  padding: 9px 12px;
+  background: white;
+  border: 1px solid #dcd7cb;
+  border-radius: 8px;
+  color: #263d30;
+  cursor: pointer;
+}
+
+/* Smaller screens */
+@media (max-width: 600px) {
+  .background-editor {
+    padding: 16px;
+  }
+
+  .background-editor-preview-image {
+    min-height: 180px;
+  }
+}

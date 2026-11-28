@@ -1,0 +1,353 @@
+/* Main Content Manager page */
+.content-editor-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 1500px;
+  padding-bottom: 30px;
+}
+
+/* Content Manager heading */
+.content-editor-header h1 {
+  margin: 8px 0;
+  color: #263d30;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(28px, 3vw, 38px);
+}
+
+.content-editor-header p {
+  margin: 0;
+  color: #777167;
+  line-height: 1.6;
+}
+
+.content-editor-label {
+  color: #718469;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+/* Readable header when a custom background image is active */
+.has-custom-background .content-editor-header {
+  position: relative;
+  isolation: isolate;
+  padding: 18px 22px;
+  border-radius: 16px;
+}
+
+.has-custom-background .content-editor-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    rgba(21, 35, 27, 0.72) 0%,
+    rgba(21, 35, 27, 0.4) 55%,
+    rgba(21, 35, 27, 0.06) 100%
+  );
+  pointer-events: none;
+}
+
+.has-custom-background .content-editor-header h1 {
+  color: #fffdf6;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.65),
+    0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+.has-custom-background .content-editor-header p {
+  color: #f7f2e8;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+}
+
+.has-custom-background .content-editor-label {
+  color: #e8d6a9;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+/* Two independent columns: shorter cards never inherit the height
+   of the tall Featured Encouragement editor. */
+.content-editor-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Cards stack tightly inside each column. */
+.content-editor-column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+/* Prevent form fields and uploaded-media previews from overflowing. */
+.content-editor-column > * {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.content-editor-layout-item {
+  min-width: 0;
+  width: 100%;
+}
+
+.content-editor-layout-item > * {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Homepage Card Manager stays full width below the two columns. */
+.content-editor-full-width {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Individual content editing cards */
+.content-editor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 26px;
+  background: #fffdf9;
+  border: 1px solid #e6dfd2;
+  border-radius: 18px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.content-editor-card-heading {
+  margin-bottom: 8px;
+}
+
+.content-editor-card-heading h2 {
+  margin: 0 0 8px;
+  color: #263d30;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 23px;
+}
+
+.content-editor-card-heading p {
+  margin: 0;
+  color: #777167;
+  line-height: 1.6;
+}
+
+.content-editor-card label {
+  color: #394b3b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.content-editor-card input,
+.content-editor-card textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #dcd7cb;
+  border-radius: 9px;
+  background: #fff;
+  color: #263d30;
+  font: inherit;
+  font-size: 14px;
+}
+
+.content-editor-card textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.content-editor-card input:focus,
+.content-editor-card textarea:focus {
+  outline: 2px solid #829676;
+  outline-offset: 1px;
+}
+
+/* Keeps inputs in the Featured Encouragement editor aligned. */
+.content-editor-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.content-editor-fields > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.content-editor-fields small {
+  color: #777167;
+  font-size: 12px;
+}
+
+/* Preview panel for unpublished changes */
+.content-editor-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 22px;
+  border: 1px solid #e6dfd2;
+  border-radius: 12px;
+  background: #f8f6f0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.content-editor-preview > span:first-child {
+  color: #718469;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.content-editor-preview blockquote {
+  margin: 4px 0;
+  color: #263d30;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 19px;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.content-editor-preview small {
+  color: #777167;
+}
+
+.content-editor-preview .content-editor-preview-label {
+  color: #829676;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.content-editor-preview h3 {
+  margin: 0;
+  color: #263d30;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 21px;
+}
+
+.content-editor-preview p {
+  margin: 0;
+  color: #777167;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.content-editor-preview-button {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #647b60;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.content-editor-message {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: #edf1e8;
+  color: #456044;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.content-editor-publish {
+  align-self: flex-start;
+  margin-top: 5px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 9px;
+  background: #647b60;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.content-editor-publish:hover:not(:disabled) {
+  background: #4e654a;
+}
+
+.content-editor-publish:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.content-editor-error {
+  padding: 16px;
+  border: 1px solid #e4b9af;
+  border-radius: 10px;
+  background: #fff3f0;
+  color: #994b3d;
+}
+
+/* Mobile layouts use single-column editors and full-width publish buttons. */
+@media (max-width: 768px) {
+  .has-custom-background .content-editor-header {
+    padding: 14px 16px;
+    border-radius: 12px;
+  }
+
+  .has-custom-background .content-editor-header::before {
+    background: linear-gradient(
+      180deg,
+      rgba(21, 35, 27, 0.76) 0%,
+      rgba(21, 35, 27, 0.42) 100%
+    );
+  }
+
+  .content-editor-layout {
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .content-editor-column {
+    width: 100%;
+    flex: none;
+    gap: 18px;
+  }
+
+  .content-editor-card {
+    padding: 20px;
+  }
+
+  .content-editor-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .content-editor-publish {
+    width: 100%;
+  }
+}
+
+/* Stack the editors before the controls become too narrow. */
+@media (min-width: 769px) and (max-width: 1050px) {
+  .content-editor-layout {
+    flex-direction: column;
+  }
+
+  .content-editor-column {
+    width: 100%;
+    flex: none;
+  }
+}

@@ -11,65 +11,63 @@ import peoplePrayingIcon from "../../assets/images/logos/peoplepraying.png";
 // Page styles
 import "./RequestDetails.css";
 
-// Displays an illustration matching the prayer category
-function CategoryIcon({ category }) {
-  const name = (category ?? "").toLowerCase();
+// Displays a user's avatar, or initials when no image is available.
+function CommentAvatar({ avatarUrl, name, fallback = "CM" }) {
+  const [failed, setFailed] = useState(false);
 
-  const props = {
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.5,
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    "aria-hidden": true,
-  };
+  useEffect(() => {
+    setFailed(false);
+  }, [avatarUrl]);
 
-  if (name === "health") {
-    return (
-      <svg {...props}>
-        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
-      </svg>
-    );
-  }
-
-  if (name === "family" || name === "relationships") {
-    return (
-      <svg {...props}>
-        <circle cx="12" cy="7" r="3" />
-        <circle cx="4.5" cy="9" r="2" />
-        <circle cx="19.5" cy="9" r="2" />
-        <path d="M6 20v-3a6 6 0 0 1 12 0v3" />
-        <path d="M1 19v-3a4 4 0 0 1 4-4" />
-        <path d="M23 19v-3a4 4 0 0 0-4-4" />
-      </svg>
-    );
-  }
-
-  if (name === "work" || name === "finances") {
-    return (
-      <svg {...props}>
-        <rect x="3" y="7" width="18" height="14" rx="2" />
-        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-        <path d="M3 12c5 4 13 4 18 0" />
-        <path d="M12 13v3" />
-      </svg>
-    );
-  }
-
-  if (name === "faith") {
-    return (
-      <svg {...props}>
-        <path d="M12 2v20M5 9h14M4 20h16" />
-      </svg>
-    );
-  }
+  const initials = name?.trim()
+    ? name.trim().split(/\s+/).slice(0, 2)
+        .map((part) => part[0].toUpperCase()).join("")
+    : fallback;
 
   return (
-    <svg {...props}>
-      <path d="m21 3-7.5 18-3.8-7.7L2 9.5 21 3Z" />
-      <path d="M21 3 9.7 13.3" />
-    </svg>
+    <div className="request-details-comment-avatar">
+      {avatarUrl && !failed ? (
+        <img
+          src={avatarUrl}
+          alt=""
+          className="request-details-comment-avatar-image"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span>{initials}</span>
+      )}
+    </div>
+  );
+}
+
+// Displays a heart when a request has no public author photo.
+function RequestAuthorAvatar({ avatarUrl }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [avatarUrl]);
+
+  return (
+    <div className="request-details-hero-icon">
+      {avatarUrl && !failed ? (
+        <img
+          src={avatarUrl}
+          alt=""
+          className="request-details-hero-avatar-image"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" strokeWidth="1.6"
+          strokeLinecap="round" strokeLinejoin="round"
+          aria-hidden="true">
+          <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
+        </svg>
+      )}
+    </div>
   );
 }
 
@@ -81,6 +79,10 @@ function RequestDetails() {
   const [request, setRequest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // Only non-anonymous requests get author details.
+  const [requestAuthor, setRequestAuthor] = useState(null);
+  // The signed-in user's own avatar appears in the comment box.
+  const [currentUserAvatar, setCurrentUserAvatar] = useState("");
 
   // Tracks the user's prayer
   const [hasPrayed, setHasPrayed] = useState(false);
@@ -114,6 +116,7 @@ function RequestDetails() {
       setLoading(true);
       setError("");
       setRequest(null);
+      setRequestAuthor(null);
       setHasPrayed(false);
       setPrayerReady(false);
       setPrayerError("");
@@ -152,6 +155,23 @@ function RequestDetails() {
         setRequest(data);
 
         if (!data) return;
+
+        // The database function checks anonymity and access server-side.
+        // We never request an author's identity for anonymous posts.
+        if (!data.is_anonymous) {
+          const { data: authorRows, error: authorError } =
+            await supabase.rpc("get_visible_request_author", {
+              target_request_id: data.id,
+            });
+
+          if (!active) return;
+
+          if (authorError) {
+            console.error("Unable to load request author:", authorError);
+          } else {
+            setRequestAuthor(authorRows?.[0] ?? null);
+          }
+        }
 
         // Checks if this user already prayed
         const { data: userData, error: userError } =
@@ -205,6 +225,31 @@ function RequestDetails() {
 
   useEffect(() => {
     let active = true;
+    setCurrentUserAvatar("");
+
+    // Loads the signed-in user's public profile avatar for comment input.
+    async function loadCurrentUserAvatar() {
+      if (!currentUserId) return;
+      const { data, error: avatarError } = await supabase
+        .from("profiles")
+        .select("avatar_url")
+        .eq("id", currentUserId)
+        .maybeSingle();
+
+      if (!active) return;
+      if (avatarError) {
+        console.error("Unable to load your avatar:", avatarError);
+        return;
+      }
+      setCurrentUserAvatar(data?.avatar_url ?? "");
+    }
+
+    loadCurrentUserAvatar();
+    return () => { active = false; };
+  }, [currentUserId]);
+
+  useEffect(() => {
+    let active = true;
 
     // Loads comments and author names
     async function loadComments() {
@@ -223,7 +268,8 @@ function RequestDetails() {
           content,
           created_at,
           profiles (
-            display_name
+            display_name,
+            avatar_url
           )
         `)
         .eq("request_id", requestId)
@@ -557,7 +603,8 @@ function RequestDetails() {
           content,
           created_at,
           profiles (
-            display_name
+            display_name,
+            avatar_url
           )
         `)
         .single();
@@ -599,18 +646,6 @@ function RequestDetails() {
       hour: "numeric",
       minute: "2-digit",
     });
-  }
-
-  // Gets initials from a display name
-  function getInitials(name) {
-    if (!name?.trim()) return "CM";
-
-    return name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0].toUpperCase())
-      .join("");
   }
 
   // Sorts comments without changing the original array
@@ -665,10 +700,16 @@ function RequestDetails() {
           <div className="request-details-main">
             {/* Request heading */}
             <div className="request-details-hero">
-              <div className="request-details-hero-icon">
-                <CategoryIcon
-                  category={request.categories?.name}
+              {/* Author image and name. Anonymous requests never load an author. */}
+              <div className="request-details-author">
+                <RequestAuthorAvatar
+                  avatarUrl={request.is_anonymous ? null : requestAuthor?.avatar_url}
                 />
+                <span className="request-details-author-name">
+                  {request.is_anonymous
+                    ? "Anonymous"
+                    : requestAuthor?.display_name || "Community Member"}
+                </span>
               </div>
 
               {/* Title and metadata only */}
@@ -861,9 +902,11 @@ function RequestDetails() {
                     className="request-details-comment-form"
                     onSubmit={handleCommentSubmit}
                   >
-                    <div className="request-details-comment-avatar">
-                      {currentUserId ? "You" : "?"}
-                    </div>
+                    <CommentAvatar
+                      avatarUrl={currentUserAvatar}
+                      name={currentUserId ? "You" : "?"}
+                      fallback="?"
+                    />
 
                     <label
                       htmlFor="prayer-comment"
@@ -947,9 +990,10 @@ function RequestDetails() {
                           key={comment.id}
                           className="request-details-comment-item"
                         >
-                          <div className="request-details-comment-avatar">
-                            {getInitials(authorName)}
-                          </div>
+                          <CommentAvatar
+                            avatarUrl={comment.profiles?.avatar_url}
+                            name={authorName}
+                          />
 
                           <div className="request-details-comment-body">
                             <div className="request-details-comment-author">

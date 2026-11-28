@@ -2,14 +2,110 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { supabase } from "../../lib/supabaseClient";
+
+import HomepageCards from "../../components/dashboard/HomepageCards.jsx";
+
 import prayersOfferedIcon from "../../assets/images/logos/prayers_offered.png";
 import requestsCreatedIcon from "../../assets/images/logos/requests_created.png";
 import prayersReceivedIcon from "../../assets/images/logos/prayers_received.png";
 import streakFlameIcon from "../../assets/images/logos/Streak_Flame.png";
+
 import "./Home.css";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MEDIA_BUCKET = "featured-media";
 
+// Default featured content if Supabase cannot load it
+const defaultFeatured = {
+  section_heading: "Featured Encouragement",
+  label: "WELCOME",
+  title: "A Special Welcome to Our Pray 4 Me Community",
+  description:
+    "We're glad you're here. Whether you're seeking prayer or offering encouragement, this is a place to find hope, share life's moments, and walk together in faith.",
+  button_text: "Explore Prayer Requests",
+  button_path: "/requests",
+  media_type: "illustration",
+  video_url: "",
+  image_path: "",
+};
+
+// Default homepage scripture
+const defaultDashboardScripture = {
+  text: "The prayer of a righteous person is powerful and effective.",
+  reference: "James 5:16",
+};
+
+// Extracts an ID from a supported YouTube link
+function getYouTubeId(value) {
+  if (typeof value !== "string" || !value.trim()) {
+    return null;
+  }
+
+  try {
+    const url = new URL(value.trim());
+
+    if (url.protocol !== "https:") {
+      return null;
+    }
+
+    const host = url.hostname.toLowerCase();
+    const parts = url.pathname.split("/").filter(Boolean);
+
+    let id = null;
+
+    if (["youtu.be", "www.youtu.be"].includes(host)) {
+      id = parts[0];
+    } else if (
+      [
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "www.youtube-nocookie.com",
+        "youtube-nocookie.com",
+      ].includes(host)
+    ) {
+      id =
+        parts[0] === "watch"
+          ? url.searchParams.get("v")
+          : ["embed", "shorts", "live"].includes(parts[0])
+            ? parts[1]
+            : null;
+    }
+
+    return /^[a-zA-Z0-9_-]{11}$/.test(id || "")
+      ? id
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+// Builds a safe YouTube player URL
+function getYouTubeEmbedUrl(value) {
+  const id = getYouTubeId(value);
+
+  return id
+    ? `https://www.youtube-nocookie.com/embed/${id}`
+    : null;
+}
+
+// Gets the featured image from Supabase Storage
+function getFeaturedImageUrl(path) {
+  if (
+    typeof path !== "string" ||
+    !path.trim()
+  ) {
+    return "";
+  }
+
+  const { data } = supabase.storage
+    .from(MEDIA_BUCKET)
+    .getPublicUrl(path);
+
+  return data?.publicUrl || "";
+}
+
+// Shows when a notification happened
 function formatRelativeDate(value) {
   const difference = Math.max(
     0,
@@ -31,14 +127,22 @@ function formatRelativeDate(value) {
   });
 }
 
+// Converts a date into a short local date key
 function dateKey(date) {
   const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
+
+  const month = String(
+    date.getMonth() + 1
+  ).padStart(2, "0");
+
+  const day = String(
+    date.getDate()
+  ).padStart(2, "0");
 
   return `${year}-${month}-${day}`;
 }
 
+// Creates the seven days shown on the chart
 function getLastSevenDays() {
   const today = new Date();
 
@@ -59,10 +163,11 @@ function getLastSevenDays() {
   });
 }
 
+// Counts consecutive days of prayer activity
 function calculateStreak(interactions) {
   const days = new Set(
-    interactions.map((interaction) =>
-      dateKey(new Date(interaction.created_at))
+    interactions.map((item) =>
+      dateKey(new Date(item.created_at))
     )
   );
 
@@ -75,20 +180,25 @@ function calculateStreak(interactions) {
   );
 
   if (!days.has(dateKey(cursor))) {
-    cursor = new Date(cursor.getTime() - DAY_MS);
+    cursor = new Date(
+      cursor.getTime() - DAY_MS
+    );
   }
 
   let streak = 0;
 
   while (days.has(dateKey(cursor))) {
-    streak += 1;
-    cursor = new Date(cursor.getTime() - DAY_MS);
+    streak++;
+
+    cursor = new Date(
+      cursor.getTime() - DAY_MS
+    );
   }
 
   return streak;
 }
 
-// Keeps comment previews short and readable
+// Shortens comments in recent activity
 function shortenText(value, maxLength = 140) {
   const text = (value ?? "")
     .replace(/\s+/g, " ")
@@ -101,6 +211,7 @@ function shortenText(value, maxLength = 140) {
   return `${text.slice(0, maxLength - 3).trimEnd()}...`;
 }
 
+// Displays the prayer or comment activity icon
 function ActivityIcon({ type }) {
   if (type === "comment") {
     return (
@@ -137,29 +248,102 @@ function ActivityIcon({ type }) {
   );
 }
 
+// Displays the user's homepage dashboard
 function Home() {
   const navigate = useNavigate();
 
+  // Stores profile and loading information
   const [displayName, setDisplayName] = useState("Friend");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Recent Activity
+  // Stores notifications and comment previews
   const [notifications, setNotifications] = useState([]);
   const [commentPreviews, setCommentPreviews] = useState({});
-  const [notificationError, setNotificationError] = useState("");
+  const [notificationError, setNotificationError] =
+    useState("");
   const [openingNotificationId, setOpeningNotificationId] =
     useState(null);
 
-  // Dashboard statistics
+  // Stores prayer statistics
   const [prayersOffered, setPrayersOffered] = useState(0);
   const [prayersReceived, setPrayersReceived] = useState(0);
   const [requestsCreated, setRequestsCreated] = useState(0);
+
+  // Stores weekly statistics
   const [weeklyPrayers, setWeeklyPrayers] = useState([]);
   const [weeklyComments, setWeeklyComments] = useState(0);
   const [weeklyRequests, setWeeklyRequests] = useState(0);
   const [streak, setStreak] = useState(0);
 
+  // Stores content published through Content Manager
+  const [featured, setFeatured] = useState(defaultFeatured);
+
+  const [dashboardScripture, setDashboardScripture] =
+    useState(defaultDashboardScripture);
+
+  // Loads the existing featured content and scripture
+  useEffect(() => {
+    let active = true;
+
+    async function loadSiteContent() {
+      try {
+        const { data, error: contentError } =
+          await supabase
+            .from("site_content")
+            .select("content_key, content")
+            .in("content_key", [
+              "featured_encouragement",
+              "dashboard_scripture",
+            ]);
+
+        if (!active) return;
+
+        if (contentError) {
+          console.error(
+            "Unable to load homepage content:",
+            contentError
+          );
+          return;
+        }
+
+        for (const item of data ?? []) {
+          if (
+            item.content_key === "featured_encouragement"
+          ) {
+            setFeatured({
+              ...defaultFeatured,
+              ...item.content,
+            });
+          }
+
+          if (
+            item.content_key === "dashboard_scripture"
+          ) {
+            setDashboardScripture({
+              ...defaultDashboardScripture,
+              ...item.content,
+            });
+          }
+        }
+      } catch (err) {
+        if (active) {
+          console.error(
+            "Homepage content error:",
+            err
+          );
+        }
+      }
+    }
+
+    loadSiteContent();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Loads dashboard statistics and recent activity
   useEffect(() => {
     let active = true;
 
@@ -186,6 +370,7 @@ function Home() {
           Date.now() - 7 * DAY_MS
         ).toISOString();
 
+        // Loads the user's statistics and notifications
         const [
           profileResult,
           requestsResult,
@@ -198,10 +383,9 @@ function Home() {
             .eq("id", user.id)
             .maybeSingle(),
 
-          supabase
-            .from("prayer_requests")
-            .select("id, created_at, prayed_count")
-            .eq("user_id", user.id),
+          // PostgreSQL checks ownership internally so the browser
+          // does not need direct access to prayer_requests.user_id.
+          supabase.rpc("get_my_prayer_request_stats"),
 
           supabase
             .from("prayer_interactions")
@@ -220,9 +404,7 @@ function Home() {
               source_id,
               is_read,
               created_at,
-              prayer_requests (
-                title
-              )
+              prayer_requests (title)
             `)
             .eq("user_id", user.id)
             .order("created_at", {
@@ -249,6 +431,7 @@ function Home() {
           );
         }
 
+        // Displays the user's first name
         const name =
           profileResult.data?.display_name?.trim();
 
@@ -259,33 +442,33 @@ function Home() {
         const ownRequests = requestsResult.data ?? [];
         const ownPrayers = prayersResult.data ?? [];
 
-        // Impact Summary
+        // Calculates the Impact Summary
         setRequestsCreated(ownRequests.length);
         setPrayersOffered(ownPrayers.length);
 
-        const totalReceived = ownRequests.reduce(
-          (total, request) =>
-            total + (request.prayed_count ?? 0),
-          0
+        setPrayersReceived(
+          ownRequests.reduce(
+            (total, request) =>
+              total + (request.prayed_count ?? 0),
+            0
+          )
         );
 
-        setPrayersReceived(totalReceived);
         setStreak(calculateStreak(ownPrayers));
 
-        // Weekly Activity
+        // Calculates the weekly prayer chart
         const weekDays = getLastSevenDays();
 
         ownPrayers.forEach((prayer) => {
-          const key = dateKey(
-            new Date(prayer.created_at)
-          );
-
           const day = weekDays.find(
-            (item) => item.key === key
+            (item) =>
+              item.key === dateKey(
+                new Date(prayer.created_at)
+              )
           );
 
           if (day) {
-            day.count += 1;
+            day.count++;
           }
         });
 
@@ -298,7 +481,7 @@ function Home() {
           ).length
         );
 
-        // Notifications
+        // Loads recent notifications
         if (notificationsResult.error) {
           console.error(
             "Unable to load notifications:",
@@ -311,23 +494,19 @@ function Home() {
             "Unable to load your recent activity."
           );
         } else {
-          const recentNotifications =
+          const recent =
             notificationsResult.data ?? [];
 
-          setNotifications(recentNotifications);
+          setNotifications(recent);
 
-          // Match comment notifications to actual comments
-          const commentIds = recentNotifications
+          const commentIds = recent
             .filter(
-              (notification) =>
-                notification.type === "comment"
+              (item) => item.type === "comment"
             )
-            .map(
-              (notification) =>
-                notification.source_id
-            )
+            .map((item) => item.source_id)
             .filter(Boolean);
 
+          // Loads previews of comments
           if (commentIds.length > 0) {
             const {
               data: comments,
@@ -349,12 +528,10 @@ function Home() {
             } else {
               const previews = {};
 
-              (comments ?? []).forEach(
-                (comment) => {
-                  previews[comment.id] =
-                    shortenText(comment.content);
-                }
-              );
+              (comments ?? []).forEach((comment) => {
+                previews[comment.id] =
+                  shortenText(comment.content);
+              });
 
               setCommentPreviews(previews);
             }
@@ -363,7 +540,7 @@ function Home() {
           }
         }
 
-        // Comments received this week
+        // Calculates comments received this week
         const requestIds = ownRequests.map(
           (request) => request.id
         );
@@ -422,7 +599,7 @@ function Home() {
     };
   }, []);
 
-  // Marks the notification as read and opens the request
+  // Marks a notification as read before opening its request
   async function handleOpenNotification(notification) {
     if (openingNotificationId !== null) {
       return;
@@ -468,7 +645,6 @@ function Home() {
           setNotificationError(
             "Unable to update this notification. Please try again."
           );
-
           return;
         }
 
@@ -501,8 +677,9 @@ function Home() {
     }
   }
 
+  // Calculates totals used by the dashboard
   const unreadCount = notifications.filter(
-    (notification) => !notification.is_read
+    (item) => !item.is_read
   ).length;
 
   const weeklyTotal = weeklyPrayers.reduce(
@@ -516,6 +693,17 @@ function Home() {
       (day) => day.count
     )
   );
+
+  // Determines which existing featured media to show
+  const featuredVideoUrl =
+    featured.media_type === "youtube"
+      ? getYouTubeEmbedUrl(featured.video_url)
+      : null;
+
+  const featuredImageUrl =
+    featured.media_type === "image"
+      ? getFeaturedImageUrl(featured.image_path)
+      : "";
 
   if (loading) {
     return (
@@ -545,7 +733,7 @@ function Home() {
 
   return (
     <section className="dashboard">
-      {/* Welcome */}
+      {/* Welcome message */}
       <header className="dashboard-welcome">
         <h1>
           Welcome back, {displayName}! 👋
@@ -558,6 +746,9 @@ function Home() {
 
       <div className="dashboard-grid">
         <div className="dashboard-main">
+          {/* Custom cards above Impact Summary */}
+          <HomepageCards placement="above_impact" />
+
           {/* Impact Summary */}
           <section className="dashboard-card">
             <h2>Impact Summary</h2>
@@ -631,8 +822,9 @@ function Home() {
             {notifications.length === 0 ? (
               <div className="dashboard-activity-empty">
                 <p>
-                  No recent activity yet. When someone prays for
-                  or comments on your requests, you'll see it here.
+                  No recent activity yet. When someone
+                  prays for or comments on your requests,
+                  you'll see it here.
                 </p>
               </div>
             ) : (
@@ -648,7 +840,9 @@ function Home() {
                       "Your prayer request";
 
                     const commentPreview =
-                      commentPreviews[notification.source_id];
+                      commentPreviews[
+                        notification.source_id
+                      ];
 
                     const headline = isPrayer
                       ? `${requestTitle} received a prayer`
@@ -677,7 +871,9 @@ function Home() {
                         }
                       >
                         <span className="dashboard-activity-icon">
-                          <ActivityIcon type={notification.type} />
+                          <ActivityIcon
+                            type={notification.type}
+                          />
                         </span>
 
                         <span className="dashboard-activity-copy">
@@ -715,10 +911,19 @@ function Home() {
             </Link>
           </section>
 
-          {/* Featured Encouragement */}
+          {/* Custom cards below Recent Activity */}
+          <HomepageCards placement="below_activity" />
+
+          {/* Custom cards above Featured Encouragement */}
+          <HomepageCards placement="above_featured" />
+
+          {/* Existing Featured Encouragement */}
           <section className="dashboard-card dashboard-featured">
             <div className="dashboard-section-heading">
-              <h2>Featured Encouragement</h2>
+              <h2>
+                {featured.section_heading ||
+                  "Featured Encouragement"}
+              </h2>
 
               <Link
                 to="/requests"
@@ -729,48 +934,102 @@ function Home() {
             </div>
 
             <div className="dashboard-featured-content">
-              <div
-                className="dashboard-featured-art"
-                role="img"
-                aria-label="Illustration of a warm sunrise over hills"
-              >
-                <span className="dashboard-featured-sun" />
-                <span className="dashboard-featured-hill dashboard-featured-hill-back" />
-                <span className="dashboard-featured-hill dashboard-featured-hill-front" />
+              {/* Featured image */}
+              {featuredImageUrl ? (
+                <div
+                  className="dashboard-featured-art"
+                  style={{
+                    overflow: "hidden",
+                    aspectRatio: "16 / 9",
+                    background: "#f2eee5",
+                  }}
+                >
+                  <img
+                    src={featuredImageUrl}
+                    alt="Featured community encouragement"
+                    loading="lazy"
+                    style={{
+                      display: "block",
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                    }}
+                  />
+                </div>
+              ) : featuredVideoUrl ? (
+                /* Featured YouTube video */
+                <div
+                  className="dashboard-featured-art"
+                  style={{
+                    overflow: "hidden",
+                    aspectRatio: "16 / 9",
+                    background: "#263d30",
+                  }}
+                >
+                  <iframe
+                    title="Pray 4 Me Featured Introduction Video"
+                    src={featuredVideoUrl}
+                    loading="lazy"
+                    allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      display: "block",
+                      border: 0,
+                    }}
+                  />
+                </div>
+              ) : (
+                /* Original sunrise illustration */
+                <div
+                  className="dashboard-featured-art"
+                  role="img"
+                  aria-label="Illustration of a warm sunrise over hills"
+                >
+                  <span className="dashboard-featured-sun" />
 
-                <span className="dashboard-featured-art-caption">
-                  Faith · Hope · Community
-                </span>
-              </div>
+                  <span className="dashboard-featured-hill dashboard-featured-hill-back" />
 
+                  <span className="dashboard-featured-hill dashboard-featured-hill-front" />
+
+                  <span className="dashboard-featured-art-caption">
+                    Faith · Hope · Community
+                  </span>
+                </div>
+              )}
+
+              {/* Featured message */}
               <div className="dashboard-featured-copy">
                 <span className="dashboard-featured-label">
-                  Welcome
+                  {featured.label}
                 </span>
 
-                <h3>
-                  A Special Welcome to Our Pray 4 Me Community
-                </h3>
+                <h3>{featured.title}</h3>
 
-                <p>
-                  We're glad you're here. Whether you're
-                  seeking prayer or offering encouragement,
-                  this is a place to find hope, share life's
-                  moments, and walk together in faith.
-                </p>
+                <p>{featured.description}</p>
 
                 <Link
-                  to="/requests"
+                  to={
+                    featured.button_path?.startsWith("/") &&
+                    !featured.button_path.startsWith("//")
+                      ? featured.button_path
+                      : "/requests"
+                  }
                   className="dashboard-featured-link"
                 >
-                  Explore Prayer Requests →
+                  {featured.button_text} →
                 </Link>
               </div>
             </div>
           </section>
+
+          {/* Custom cards below Featured Encouragement */}
+          <HomepageCards placement="below_featured" />
         </div>
 
-        {/* Right column */}
+        {/* Right dashboard column */}
         <aside className="dashboard-sidebar">
           {/* Weekly Activity */}
           <section className="dashboard-card dashboard-chart-card">
@@ -800,7 +1059,8 @@ function Home() {
                       className="dashboard-chart-bar"
                       style={{
                         height: `${
-                          (day.count / maxWeeklyPrayers) * 100
+                          (day.count / maxWeeklyPrayers) *
+                          100
                         }%`,
                       }}
                     />
@@ -873,17 +1133,15 @@ function Home() {
         </aside>
       </div>
 
-      {/* Bottom scripture */}
+      {/* Homepage scripture from Supabase */}
       <footer className="dashboard-scripture">
         <span className="dashboard-scripture-mark">
           “
         </span>
 
         <div>
-          <p>
-            The prayer of a righteous person is powerful and effective.
-          </p>
-          <span>James 5:16</span>
+          <p>{dashboardScripture.text}</p>
+          <span>{dashboardScripture.reference}</span>
         </div>
       </footer>
     </section>

@@ -1,0 +1,64 @@
+
+/* Holds the background and application together */
+.app-background-shell {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  background-color: #f6f1e7;
+}
+
+/* Keeps the background fixed behind all pages */
+.global-background {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  z-index: -1;
+  pointer-events: none;
+
+  /* Original background color */
+  background-color: #f6f1e7;
+
+  /* Custom image appearance */
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+
+/* Keeps the application content above the background */
+.app-background-shell > .app-layout {
+  position: relative;
+  z-index: 0;
+}
+
+/* Only custom backgrounds make the layout transparent */
+.app-background-shell.has-custom-background {
+  background-color: transparent;
+}
+
+.app-background-shell.has-custom-background > .app-layout {
+  background-color: transparent;
+}
+
+/* Allows custom backgrounds to appear behind page content */
+.app-background-shell.has-custom-background .page-content {
+  background-color: transparent;
+}
+
+/* Keeps the sidebar readable */
+.app-background-shell.has-custom-background .sidebar {
+  background-color: var(--color-sidebar);
+}
+
+/* Keeps the header readable */
+.app-background-shell.has-custom-background .app-header {
+  background-color: #fbf8f1;
+}
+
+/* Maintains the fixed background on smaller screens */
+@media (max-width: 768px) {
+  .global-background {
+    background-position: center center;
+  }
+}

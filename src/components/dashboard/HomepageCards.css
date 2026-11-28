@@ -1,0 +1,146 @@
+
+/* Holds all cards at one homepage position */
+.homepage-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md, 16px);
+}
+
+/* Matches the existing cream dashboard cards */
+.homepage-card {
+  min-width: 0;
+  padding: var(--space-lg, 24px);
+  border: 1px solid var(--color-border, #e8dfd1);
+  border-radius: var(--radius-lg, 24px);
+  background: linear-gradient(
+    145deg,
+    #fffdf9,
+    #fbf5e9
+  );
+  box-shadow: var(
+    --shadow-sm,
+    0 8px 24px rgba(71, 58, 36, 0.08)
+  );
+  overflow: hidden;
+}
+
+/* Card heading */
+.homepage-card h2 {
+  margin: 0 0 14px;
+  color: var(--color-text, #3d3a35);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* Compact message-only card */
+.homepage-card-message {
+  padding: 15px 18px;
+}
+
+.homepage-card-message h2 {
+  margin: 5px 0;
+  font-size: 1.05rem;
+}
+
+/* Card messages */
+.homepage-card p {
+  margin: 0;
+  color: var(--color-text-light, #7d776d);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Small category label */
+.homepage-card-label {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: #f0e2cc;
+  color: #755631;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Image/video on the left, message on the right */
+.homepage-card-columns {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: var(--space-lg, 24px);
+  align-items: center;
+}
+
+/* Text section beside the media */
+.homepage-card-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Images and videos keep a 16:9 ratio */
+.homepage-card-media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-width: 0;
+  object-fit: cover;
+  border: 0;
+  border-radius: var(--radius-md, 16px);
+  background: #e3dfd5;
+}
+
+/* Optional action button */
+.homepage-card-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm, 8px);
+  background: var(--color-primary, #667960);
+  color: white;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.homepage-card-button:hover {
+  background: var(
+    --color-primary-dark,
+    #52614d
+  );
+}
+
+.homepage-card-button:focus-visible {
+  outline: 2px solid var(
+    --color-primary-dark,
+    #52614d
+  );
+  outline-offset: 3px;
+}
+
+/* Stacks media and text on smaller screens */
+@media (max-width: 1150px) {
+  .homepage-card-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Mobile styling */
+@media (max-width: 640px) {
+  .homepage-card {
+    padding: var(--space-md, 16px);
+  }
+
+  .homepage-card-message {
+    padding: 14px 16px;
+  }
+}

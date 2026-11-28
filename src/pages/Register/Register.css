@@ -18,27 +18,25 @@
 
 .register-brand {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-sm);
+  gap: 10px;
   margin-bottom: var(--space-lg);
+  text-align: center;
 }
 
-.register-brand-icon {
-  font-size: 2rem;
-}
-
-.register-brand-name {
-  margin: 0;
-  color: var(--color-primary-dark);
-  font-size: 1.25rem;
-  font-weight: 700;
+.register-brand-logo {
+  width: 160px;
+  height: auto;
+  display: block;
+  object-fit: contain;
 }
 
 .register-brand-tagline {
-  margin: 3px 0 0;
+  margin: 0;
   color: var(--color-text-light);
-  font-size: 0.75rem;
+  font-size: 1rem;
 }
 
 .register-header {
@@ -71,6 +69,72 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
+}
+
+.register-documents {
+  margin-top: var(--space-sm);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+
+.register-documents h2 {
+  margin: 0 0 10px;
+  color: var(--color-primary-dark);
+  font-size: 1.5rem;
+}
+
+.register-documents-description {
+  margin: 0 0 var(--space-md);
+  color: var(--color-text-light);
+  line-height: 1.6;
+}
+
+.register-document-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.register-document-actions:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.register-document-button {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-primary-dark);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.register-document-button:hover {
+  background-color: rgba(102, 121, 96, 0.08);
+  border-color: rgba(102, 121, 96, 0.35);
+}
+
+.register-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--color-text);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.register-checkbox input {
+  margin-top: 3px;
+  accent-color: var(--color-primary-dark);
 }
 
 .register-error,
@@ -121,6 +185,74 @@
   text-decoration: underline;
 }
 
+/* Popup / modal */
+.register-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(25, 28, 24, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.register-modal {
+  width: 100%;
+  max-width: 760px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+
+.register-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.register-modal-header h3 {
+  margin: 0;
+  color: var(--color-primary-dark);
+  font-size: 1.35rem;
+}
+
+.register-modal-close {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-light);
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.register-modal-close:hover {
+  color: var(--color-text);
+}
+
+.register-modal-content {
+  padding: 22px;
+  overflow-y: auto;
+}
+
+.register-modal-content p {
+  margin: 0 0 16px;
+  color: var(--color-text);
+  line-height: 1.7;
+}
+
+.register-modal-content p:last-child {
+  margin-bottom: 0;
+}
+
 @media (max-width: 560px) {
   .register-page {
     padding: var(--space-md);
@@ -129,5 +261,23 @@
   .register-card {
     padding: var(--space-lg);
     border-radius: var(--radius-md);
+  }
+
+  .register-brand-logo {
+    width: 130px;
+  }
+
+  .register-modal-overlay {
+    padding: 14px;
+  }
+
+  .register-modal {
+    max-height: 85vh;
+    border-radius: 14px;
+  }
+
+  .register-modal-header,
+  .register-modal-content {
+    padding: 16px;
   }
 }

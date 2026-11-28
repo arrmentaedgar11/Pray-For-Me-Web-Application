@@ -28,6 +28,45 @@
   margin: 0;
 }
 
+/* Makes the heading readable on custom backgrounds */
+.has-custom-background .profile-heading {
+  position: relative;
+  isolation: isolate;
+  padding: 18px 22px;
+  border-radius: 16px;
+}
+
+/* Adds a soft dark gradient behind the heading */
+.has-custom-background .profile-heading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    rgba(21, 35, 27, 0.72) 0%,
+    rgba(21, 35, 27, 0.4) 55%,
+    rgba(21, 35, 27, 0.06) 100%
+  );
+  pointer-events: none;
+}
+
+/* Brightens the Profile title */
+.has-custom-background .profile-heading h1 {
+  color: #fffdf6;
+  text-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.65),
+    0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+/* Brightens the Profile description */
+.has-custom-background .profile-heading p {
+  color: #f7f2e8;
+  text-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.75);
+}
+
 /* Main profile columns */
 .profile-layout {
   display: grid;
@@ -276,10 +315,49 @@
   color: var(--color-primary-dark);
 }
 
+/* Makes the tab navigation visible on custom backgrounds */
+.has-custom-background .profile-tabs {
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid rgba(255, 253, 246, 0.18);
+  border-radius: 12px;
+  background: rgba(21, 35, 27, 0.66);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+/* Brightens inactive tab labels */
+.has-custom-background .profile-tabs button {
+  color: #f7f2e8;
+  border-radius: 8px;
+  border-bottom: 3px solid transparent;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+/* Highlights the active tab */
+.has-custom-background .profile-tabs button.active {
+  color: #fffdf6;
+  background: rgba(255, 253, 246, 0.15);
+  border-bottom-color: #e6c98b;
+  font-weight: 700;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+/* Highlights tabs when hovering */
+.has-custom-background .profile-tabs button:hover {
+  color: white;
+  background: rgba(255, 253, 246, 0.12);
+}
+
+/* Keeps keyboard navigation visible */
 .profile-tabs button:focus-visible,
 .profile-section-heading button:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+.has-custom-background .profile-tabs button:focus-visible {
+  outline-color: #fff0ba;
 }
 
 /* Prayer summary */
@@ -777,6 +855,103 @@
   outline-offset: 3px;
 }
 
+/* Profile picture controls in the Settings tab */
+.profile-avatar-editor {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 18px;
+}
+
+.profile-avatar-editor-preview {
+  flex: 0 0 132px;
+  width: 132px;
+  height: 132px;
+  display: grid;
+  place-items: center;
+  border: 4px solid #e7dbc2;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #657d66;
+  color: white;
+  font-family: Georgia, serif;
+  font-size: 2.7rem;
+}
+
+.profile-avatar-editor-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-avatar-editor-controls {
+  flex: 1 1 230px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.profile-avatar-editor-controls label {
+  color: var(--color-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.profile-avatar-editor-controls input[type="file"] {
+  width: 100%;
+  max-width: 420px;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.profile-avatar-editor-controls small,
+.profile-avatar-selected {
+  color: var(--color-text-light);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.profile-avatar-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.profile-avatar-secondary,
+.profile-avatar-remove {
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.profile-avatar-remove {
+  color: var(--color-danger, #a45d57);
+  border-color: rgba(164, 93, 87, 0.4);
+}
+
+.profile-avatar-secondary:disabled,
+.profile-avatar-remove:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.profile-avatar-secondary:focus-visible,
+.profile-avatar-remove:focus-visible,
+.profile-avatar-editor-controls input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
 /* Tablet layout */
 @media (max-width: 1000px) {
   .profile-layout {
@@ -794,6 +969,20 @@
 @media (max-width: 640px) {
   .profile-page {
     padding: var(--space-md);
+  }
+
+  /* Keeps the heading compact on smaller screens */
+  .has-custom-background .profile-heading {
+    padding: 14px 16px;
+    border-radius: 12px;
+  }
+
+  .has-custom-background .profile-heading::before {
+    background: linear-gradient(
+      180deg,
+      rgba(21, 35, 27, 0.76) 0%,
+      rgba(21, 35, 27, 0.42) 100%
+    );
   }
 
   .profile-user-card {
@@ -908,6 +1097,7 @@
   }
 }
 
+/* Removes animations when reduced motion is preferred */
 @media (prefers-reduced-motion: reduce) {
   .profile-user-card *,
   .profile-user-card *::before,

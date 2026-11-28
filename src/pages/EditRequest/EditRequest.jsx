@@ -135,7 +135,7 @@ function EditRequest() {
   const [formData, setFormData] = useState(initialFormData);
   const [pageLoading, setPageLoading] = useState(true);
   const [pageError, setPageError] = useState("");
-  const [requestOwnerId, setRequestOwnerId] = useState(null);
+  const [verifiedOwnerId, setVerifiedOwnerId] = useState(null);
   const [existingRequest, setExistingRequest] = useState(null);
 
   // Form validation and saving
@@ -150,7 +150,7 @@ function EditRequest() {
     async function loadRequest() {
       setPageLoading(true);
       setPageError("");
-      setRequestOwnerId(null);
+      setVerifiedOwnerId(null);
       setExistingRequest(null);
       setFormData({ ...initialFormData });
       setErrors({});
@@ -167,12 +167,29 @@ function EditRequest() {
           return;
         }
 
+        // Ask the database to verify ownership without revealing user_id.
+        // The RPC checks auth.uid() against the request owner on the server.
+        const { data: isOwner, error: ownershipError } = await supabase
+          .rpc("is_prayer_request_owner", { target_request_id: requestId });
+
+        if (!active) return;
+
+        if (ownershipError) {
+          console.error("Unable to verify ownership:", ownershipError);
+          setPageError("Unable to verify request ownership.");
+          return;
+        }
+
+        if (!isOwner) {
+          setPageError("This request was not found or does not belong to your account.");
+          return;
+        }
+
         const { data, error: requestError } =
           await supabase
             .from("prayer_requests")
             .select(`
               id,
-              user_id,
               title,
               details,
               visibility,
@@ -188,7 +205,6 @@ function EditRequest() {
               )
             `)
             .eq("id", requestId)
-            .eq("user_id", userData.user.id)
             .maybeSingle();
 
         if (!active) return;
@@ -231,7 +247,7 @@ function EditRequest() {
         }
 
         setExistingRequest(data);
-        setRequestOwnerId(data.user_id);
+        setVerifiedOwnerId(userData.user.id);
 
         // Pre-fills the form with the current values
         setFormData({
@@ -337,7 +353,7 @@ function EditRequest() {
     if (
       saving ||
       pageLoading ||
-      !requestOwnerId ||
+      !verifiedOwnerId ||
       !existingRequest
     ) {
       return;
@@ -371,7 +387,7 @@ function EditRequest() {
       if (
         userError ||
         !userData.user ||
-        userData.user.id !== requestOwnerId
+        userData.user.id !== verifiedOwnerId
       ) {
         setSubmitError(
           "You are not authorized to edit this request."
@@ -409,7 +425,7 @@ function EditRequest() {
             is_anonymous: formData.anonymous,
           })
           .eq("id", requestId)
-          .eq("user_id", userData.user.id)
+          // Ownership is enforced by the database UPDATE RLS policy.
           .in("status", ["active", "answered"])
           .gt("archive_at", new Date().toISOString())
           .select("id")

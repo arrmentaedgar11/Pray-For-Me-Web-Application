@@ -7,6 +7,10 @@ import AppLayout from "./components/layout/AppLayout.jsx";
 // Protects pages that require login
 import ProtectedRoute from "./components/auth/ProtectedRoute.jsx";
 
+// Protects administrator pages
+import AdminRoute from "./components/admin/AdminRoute.jsx";
+import ContentEditor from "./components/admin/ContentEditor.jsx";
+
 // Application pages
 import Home from "./pages/Home/Home.jsx";
 import Login from "./pages/Login/Login.jsx";
@@ -17,6 +21,7 @@ import RequestDetails from "./pages/RequestDetails/RequestDetails.jsx";
 import AddRequest from "./pages/AddRequest/AddRequest.jsx";
 import EditRequest from "./pages/EditRequest/EditRequest.jsx";
 import Profile from "./pages/Profile/Profile.jsx";
+import AdminDashboard from "./pages/Admin/AdminDashboard.jsx";
 import NotFound from "./pages/NotFound/NotFound.jsx";
 
 function App() {
@@ -54,6 +59,19 @@ function App() {
 
           {/* User profile */}
           <Route path="/profile" element={<Profile />} />
+
+          {/* Administrator pages */}
+          <Route element={<AdminRoute />}>
+            <Route
+              path="/admin"
+              element={<AdminDashboard />}
+            />
+
+            <Route
+              path="/admin/content"
+              element={<ContentEditor />}
+            />
+          </Route>
         </Route>
       </Route>
 

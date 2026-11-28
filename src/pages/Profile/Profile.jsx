@@ -4,6 +4,28 @@ import { Link } from "react-router";
 import { supabase } from "../../lib/supabaseClient";
 import "./Profile.css";
 
+// Profile photos live in their own public Storage bucket.
+const AVATAR_BUCKET = "profile-avatars";
+const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
+const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+// Returns a Storage path only for images in the signed-in user's folder.
+function getOwnedAvatarPath(url, userId) {
+  if (!url || !userId) return null;
+  try {
+    const parsed = new URL(url);
+    const { data } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl("test.png");
+    const base = new URL(data.publicUrl);
+    const marker = `/storage/v1/object/public/${AVATAR_BUCKET}/`;
+    if (parsed.origin !== base.origin || !parsed.pathname.includes(marker)) return null;
+    const path = decodeURIComponent(parsed.pathname.split(marker)[1] || "");
+    return path.startsWith(`${userId}/`) ? path : null;
+  } catch {
+    return null;
+  }
+}
+
+
 // Decorative botanical artwork for the profile header
 function ProfileLeaves({ side }) {
   return (
@@ -48,6 +70,13 @@ function Profile() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
   const [profileError, setProfileError] = useState("");
+
+  // Avatar selection, preview and publishing state
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState("");
+  const [savingAvatar, setSavingAvatar] = useState(false);
+  const [avatarMessage, setAvatarMessage] = useState("");
+  const [avatarError, setAvatarError] = useState("");
 
   // Password and email verification
   const [currentPassword, setCurrentPassword] = useState("");
@@ -103,13 +132,9 @@ function Profile() {
             .eq("id", user.id)
             .single(),
 
-          supabase
-            .from("prayer_requests")
-            .select(
-              "id, title, details, visibility, status, prayed_count, created_at, archive_at, answered_at"
-            )
-            .eq("user_id", user.id)
-            .order("created_at", { ascending: false }),
+          // Owner-only RPC avoids reading prayer_requests.user_id in the browser.
+          // The database determines ownership from the signed-in session.
+          supabase.rpc("get_my_profile_requests"),
 
           supabase
             .from("prayer_interactions")
@@ -193,6 +218,147 @@ function Profile() {
     };
   }, []);
 
+  // Generates a temporary preview and frees it when the selection changes.
+  useEffect(() => {
+    if (!avatarFile) {
+      setAvatarPreview("");
+      return;
+    }
+    const previewUrl = URL.createObjectURL(avatarFile);
+    setAvatarPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [avatarFile]);
+
+  // Checks the selected image before allowing an upload.
+  function handleAvatarSelection(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setAvatarMessage("");
+    setAvatarError("");
+
+    if (!AVATAR_TYPES.includes(file.type)) {
+      setAvatarError("Please choose a JPG, PNG, or WebP picture.");
+      setAvatarFile(null);
+    } else if (file.size === 0 || file.size > MAX_AVATAR_SIZE) {
+      setAvatarError("Your picture must be smaller than 2 MB and not empty.");
+      setAvatarFile(null);
+    } else {
+      setAvatarFile(file);
+    }
+    // Allows selecting the same filename again after canceling.
+    event.target.value = "";
+  }
+
+  // Uploads a new image, then updates the profile only after upload succeeds.
+  async function handleAvatarUpload() {
+    if (!avatarFile || savingAvatar) return;
+    setSavingAvatar(true);
+    setAvatarError("");
+    setAvatarMessage("");
+    let newPath = null;
+    let saved = false;
+
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw new Error("Please sign in again.");
+      const userId = authData.user.id;
+      const extension = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+      }[avatarFile.type];
+      newPath = `${userId}/${crypto.randomUUID()}.${extension}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from(AVATAR_BUCKET)
+        .upload(newPath, avatarFile, {
+          contentType: avatarFile.type,
+          upsert: false,
+          cacheControl: "3600",
+        });
+      if (uploadError) throw uploadError;
+
+      const { data: publicData } = supabase.storage
+        .from(AVATAR_BUCKET)
+        .getPublicUrl(newPath);
+      if (!publicData?.publicUrl) throw new Error("Unable to get picture URL.");
+
+      const previousUrl = profile?.avatar_url || "";
+      const { data, error: saveError } = await supabase
+        .from("profiles")
+        .update({ avatar_url: publicData.publicUrl })
+        .eq("id", userId)
+        .select("avatar_url")
+        .maybeSingle();
+      if (saveError || !data) throw saveError || new Error("Unable to save picture to profile.");
+
+      saved = true;
+      setProfile((current) => ({ ...current, avatar_url: data.avatar_url }));
+      setAvatarFile(null);
+      setAvatarMessage("Your profile picture was updated.");
+
+      // Clean up the old file only after the new profile URL is saved.
+      const oldPath = getOwnedAvatarPath(previousUrl, userId);
+      if (oldPath && oldPath !== newPath) {
+        const { error: cleanupError } = await supabase.storage
+          .from(AVATAR_BUCKET)
+          .remove([oldPath]);
+        if (cleanupError) console.warn("Old avatar cleanup failed:", cleanupError);
+      }
+    } catch (err) {
+      console.error("Avatar upload failed:", err);
+      setAvatarError("Unable to update your picture. Please try again.");
+    } finally {
+      // Avoid leaving unused files behind when the database update fails.
+      if (newPath && !saved) {
+        const { error: cleanupError } = await supabase.storage
+          .from(AVATAR_BUCKET)
+          .remove([newPath]);
+        if (cleanupError) console.warn("Avatar cleanup failed:", cleanupError);
+      }
+      setSavingAvatar(false);
+    }
+  }
+
+  // Clears the profile image first, then deletes its old Storage object.
+  async function handleAvatarRemoval() {
+    if (savingAvatar || !profile?.avatar_url) return;
+    setSavingAvatar(true);
+    setAvatarError("");
+    setAvatarMessage("");
+
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw new Error("Please sign in again.");
+      const userId = authData.user.id;
+      const previousUrl = profile.avatar_url;
+      const { data, error: saveError } = await supabase
+        .from("profiles")
+        .update({ avatar_url: null })
+        .eq("id", userId)
+        .select("avatar_url")
+        .maybeSingle();
+      if (saveError || !data) throw saveError || new Error("Unable to remove profile picture.");
+
+      setProfile((current) => ({ ...current, avatar_url: null }));
+      setAvatarFile(null);
+      setAvatarMessage("Your picture was removed. Your initials will appear instead.");
+
+      const oldPath = getOwnedAvatarPath(previousUrl, userId);
+      if (oldPath) {
+        const { error: cleanupError } = await supabase.storage
+          .from(AVATAR_BUCKET)
+          .remove([oldPath]);
+        if (cleanupError) console.warn("Avatar file cleanup failed:", cleanupError);
+      }
+    } catch (err) {
+      console.error("Avatar removal failed:", err);
+      setAvatarError("Unable to remove your picture. Please try again.");
+    } finally {
+      setSavingAvatar(false);
+    }
+  }
+
   // Mark an active prayer request as answered
   async function handleMarkAnswered(requestId) {
     if (
@@ -235,7 +401,8 @@ function Profile() {
           .from("prayer_requests")
           .update({ status: "answered" })
           .eq("id", requestId)
-          .eq("user_id", userData.user.id)
+          // Existing UPDATE RLS verifies auth.uid() = user_id.
+          // Do not filter on user_id, which will become a protected column.
           .eq("status", "active")
           .select("id, status, answered_at")
           .maybeSingle();
@@ -356,7 +523,8 @@ function Profile() {
           .from("prayer_requests")
           .delete()
           .eq("id", requestId)
-          .eq("user_id", userData.user.id)
+          // Existing DELETE RLS verifies auth.uid() = user_id.
+          // Filtering by user_id here would require public column access.
           .select("id");
 
       if (deleteError) {
@@ -1378,6 +1546,75 @@ function Profile() {
             {/* Profile Settings */}
             {activeTab === "settings" && (
               <div className="profile-settings">
+                {/* Profile picture management */}
+                <div className="profile-card">
+                  <h2 className="profile-section-title">Profile Picture</h2>
+                  <p className="profile-muted">
+                    Upload a public-facing picture for your profile, prayer requests,
+                    and comments. Anonymous prayer requests will still show a heart.
+                  </p>
+
+                  <div className="profile-avatar-editor">
+                    <div className="profile-avatar-editor-preview" aria-label="Selected profile picture preview">
+                      {avatarPreview || profile?.avatar_url ? (
+                        <img
+                          src={avatarPreview || profile.avatar_url}
+                          alt="Profile picture preview"
+                        />
+                      ) : (
+                        <span>{getInitials(displayName)}</span>
+                      )}
+                    </div>
+
+                    <div className="profile-avatar-editor-controls">
+                      <label htmlFor="profile-avatar-upload">Choose a picture</label>
+                      <input
+                        id="profile-avatar-upload"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleAvatarSelection}
+                        disabled={savingAvatar}
+                      />
+                      <small>JPG, PNG, or WebP. Maximum 2 MB.</small>
+                      {avatarFile && (
+                        <p className="profile-avatar-selected">Selected: {avatarFile.name} (not saved yet)</p>
+                      )}
+                      <div className="profile-avatar-editor-actions">
+                        <button
+                          type="button"
+                          className="profile-settings-submit"
+                          disabled={!avatarFile || savingAvatar}
+                          onClick={handleAvatarUpload}
+                        >
+                          {savingAvatar ? "Saving..." : "Save Picture"}
+                        </button>
+                        {avatarFile && (
+                          <button
+                            type="button"
+                            className="profile-avatar-secondary"
+                            disabled={savingAvatar}
+                            onClick={() => setAvatarFile(null)}
+                          >
+                            Cancel Selection
+                          </button>
+                        )}
+                        {profile?.avatar_url && (
+                          <button
+                            type="button"
+                            className="profile-avatar-remove"
+                            disabled={savingAvatar}
+                            onClick={handleAvatarRemoval}
+                          >
+                            Remove Current Picture
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  {avatarError && <p className="profile-action-error" role="alert">{avatarError}</p>}
+                  {avatarMessage && <p className="profile-action-success" role="status">{avatarMessage}</p>}
+                </div>
+
                 <div className="profile-card">
                   <h2 className="profile-section-title">
                     Edit Profile

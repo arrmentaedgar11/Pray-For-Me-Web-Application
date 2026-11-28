@@ -357,7 +357,7 @@
     padding: 18px 18px 55px;
   }
 
-  /* Background overlay when menu opens */
+  /* Dark overlay when the mobile menu opens */
   .sidebar-overlay {
     display: block;
     position: fixed;
@@ -457,7 +457,7 @@
     display: none;
   }
 
-  /* Use the full available mobile width */
+  /* Full available width on mobile */
   .page-content {
     min-height: calc(100vh - 76px);
     width: 100%;
@@ -499,6 +499,7 @@
   }
 }
 
+/* Removes menu animations for reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .sidebar {
     transition: none;

@@ -3,8 +3,10 @@ import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 
 import Sidebar from "../navigation/Sidebar.jsx";
+import GlobalBackground from "./GlobalBackground.jsx";
 import { supabase } from "../../lib/supabaseClient.js";
 
+// Displays the shared layout for the application
 function AppLayout() {
   const location = useLocation();
 
@@ -21,6 +23,8 @@ function AppLayout() {
     "/requests": "Prayer Requests",
     "/add-request": "Add Prayer Request",
     "/profile": "Profile",
+    "/admin": "Admin Dashboard",
+    "/admin/content": "Content Manager",
   };
 
   const isRequestEditPage =
@@ -35,22 +39,31 @@ function AppLayout() {
       ? "Prayer Request Details"
       : pageTitles[location.pathname] || "Pray For Me";
 
+  // Loads the user's profile and watches for login changes
   useEffect(() => {
+    let active = true;
+
     // Gets the user's profile from Supabase
-    const loadProfile = async (user) => {
+    async function loadProfile(user) {
       if (!user) {
-        setProfile(null);
-        setProfileLoading(false);
+        if (active) {
+          setProfile(null);
+          setProfileLoading(false);
+        }
         return;
       }
 
-      setProfileLoading(true);
+      if (active) {
+        setProfileLoading(true);
+      }
 
       const { data, error } = await supabase
         .from("profiles")
         .select("display_name, avatar_url, role")
         .eq("id", user.id)
         .single();
+
+      if (!active) return;
 
       if (error) {
         console.error(
@@ -64,14 +77,16 @@ function AppLayout() {
 
       setProfile(data);
       setProfileLoading(false);
-    };
+    }
 
     // Checks the current signed-in user
-    const getCurrentUser = async () => {
+    async function getCurrentUser() {
       const {
         data: { user },
         error,
       } = await supabase.auth.getUser();
+
+      if (!active) return;
 
       if (error) {
         console.error(
@@ -83,7 +98,7 @@ function AppLayout() {
       }
 
       await loadProfile(user);
-    };
+    }
 
     getCurrentUser();
 
@@ -97,6 +112,7 @@ function AppLayout() {
     );
 
     return () => {
+      active = false;
       subscription.unsubscribe();
     };
   }, []);
@@ -110,11 +126,12 @@ function AppLayout() {
   useEffect(() => {
     if (!menuOpen) return;
 
-    const handleKeyDown = (event) => {
+    // Closes the menu when Escape is pressed
+    function handleKeyDown(event) {
       if (event.key === "Escape") {
         setMenuOpen(false);
       }
-    };
+    }
 
     window.addEventListener("keydown", handleKeyDown);
 
@@ -141,103 +158,106 @@ function AppLayout() {
     .join("");
 
   return (
-    <div className="app-layout">
-      {/* Closes the mobile navigation when clicked */}
-      {menuOpen && (
-        <button
-          type="button"
-          className="sidebar-overlay"
-          aria-label="Close navigation menu"
-          onClick={() => setMenuOpen(false)}
+    <GlobalBackground>
+      <div className="app-layout">
+        {/* Closes the mobile navigation when clicked */}
+        {menuOpen && (
+          <button
+            type="button"
+            className="sidebar-overlay"
+            aria-label="Close navigation menu"
+            onClick={() => setMenuOpen(false)}
+          />
+        )}
+
+        {/* Application sidebar */}
+        <Sidebar
+          isOpen={menuOpen}
+          onClose={() => setMenuOpen(false)}
         />
-      )}
 
-      <Sidebar
-        isOpen={menuOpen}
-        onClose={() => setMenuOpen(false)}
-      />
+        <div className="app-main">
+          {/* Page header */}
+          <header className="app-header">
+            <div className="app-header-left">
+              {/* Mobile menu button */}
+              <button
+                type="button"
+                className="mobile-menu-button"
+                aria-label={
+                  menuOpen
+                    ? "Close navigation menu"
+                    : "Open navigation menu"
+                }
+                aria-expanded={menuOpen}
+                aria-controls="app-sidebar"
+                onClick={() =>
+                  setMenuOpen((current) => !current)
+                }
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  {menuOpen ? (
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  ) : (
+                    <>
+                      <path d="M4 7h16" />
+                      <path d="M4 12h16" />
+                      <path d="M4 17h16" />
+                    </>
+                  )}
+                </svg>
+              </button>
 
-      <div className="app-main">
-        {/* Page header */}
-        <header className="app-header">
-          <div className="app-header-left">
-            {/* Mobile menu button */}
-            <button
-              type="button"
-              className="mobile-menu-button"
-              aria-label={
-                menuOpen
-                  ? "Close navigation menu"
-                  : "Open navigation menu"
-              }
-              aria-expanded={menuOpen}
-              aria-controls="app-sidebar"
-              onClick={() =>
-                setMenuOpen((current) => !current)
-              }
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
+              <div className="app-header-heading">
+                <p className="app-header-eyebrow">
+                  Pray For Me Community
+                </p>
+
+                <h1 className="app-header-title">
+                  {currentPageTitle}
+                </h1>
+              </div>
+            </div>
+
+            {/* User information */}
+            <div className="user-summary">
+              <div
+                className="user-avatar"
                 aria-hidden="true"
               >
-                {menuOpen ? (
-                  <path d="M6 6l12 12M18 6L6 18" />
-                ) : (
-                  <>
-                    <path d="M4 7h16" />
-                    <path d="M4 12h16" />
-                    <path d="M4 17h16" />
-                  </>
-                )}
-              </svg>
-            </button>
-
-            <div className="app-header-heading">
-              <p className="app-header-eyebrow">
-                Pray For Me Community
-              </p>
-
-              <h1 className="app-header-title">
-                {currentPageTitle}
-              </h1>
-            </div>
-          </div>
-
-          {/* User information */}
-          <div className="user-summary">
-            <div
-              className="user-avatar"
-              aria-hidden="true"
-            >
-              {profileLoading
-                ? "..."
-                : initials || "GU"}
-            </div>
-
-            <div className="user-summary-details">
-              <p className="user-name">
                 {profileLoading
-                  ? "Loading..."
-                  : displayName}
-              </p>
+                  ? "..."
+                  : initials || "GU"}
+              </div>
 
-              <p className="user-role">
-                {profileLoading ? "" : roleLabel}
-              </p>
+              <div className="user-summary-details">
+                <p className="user-name">
+                  {profileLoading
+                    ? "Loading..."
+                    : displayName}
+                </p>
+
+                <p className="user-role">
+                  {profileLoading ? "" : roleLabel}
+                </p>
+              </div>
             </div>
-          </div>
-        </header>
+          </header>
 
-        {/* Displays the current page */}
-        <main className="page-content">
-          <Outlet />
-        </main>
+          {/* Displays the current page */}
+          <main className="page-content">
+            <Outlet />
+          </main>
+        </div>
       </div>
-    </div>
+    </GlobalBackground>
   );
 }
 

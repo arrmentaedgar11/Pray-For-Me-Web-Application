@@ -8,6 +8,7 @@
   color: var(--color-text);
 }
 
+/* Welcome heading */
 .dashboard-welcome {
   margin-bottom: var(--space-lg);
 }
@@ -25,6 +26,46 @@
   color: var(--color-text-light);
   font-size: 0.95rem;
   line-height: 1.6;
+}
+
+/* Makes welcome text readable on custom backgrounds */
+.has-custom-background .dashboard-welcome {
+  position: relative;
+  isolation: isolate;
+  padding: 18px 22px;
+  border-radius: 16px;
+  max-width: 750px;
+}
+
+/* Adds a soft shadow behind the welcome message */
+.has-custom-background .dashboard-welcome::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    rgba(21, 35, 27, 0.66) 0%,
+    rgba(21, 35, 27, 0.35) 65%,
+    rgba(21, 35, 27, 0) 100%
+  );
+  pointer-events: none;
+}
+
+/* Makes the welcome heading bright and readable */
+.has-custom-background .dashboard-welcome h1 {
+  color: #fffdf6;
+  text-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.65),
+    0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+/* Makes the smaller welcome text readable */
+.has-custom-background .dashboard-welcome p {
+  color: #f7f2e8;
+  text-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.75);
 }
 
 /* Main dashboard columns */
@@ -671,6 +712,12 @@
 
   .dashboard-card {
     padding: var(--space-md);
+  }
+
+  /* Keeps the welcome treatment comfortable on phones */
+  .has-custom-background .dashboard-welcome {
+    padding: 14px 16px;
+    border-radius: 12px;
   }
 
   .dashboard-impact-grid {

@@ -12,75 +12,40 @@ import "./Requests.css";
 
 const PAGE_SIZE = 10;
 
-// Displays an icon matching the prayer category
-function CategoryIcon({ category }) {
-  const name = (category ?? "").toLowerCase();
+// Shows an author's picture, or a heart when a picture is unavailable.
+// Anonymous requests never receive an author's picture from our API.
+function RequestAvatar({ avatarUrl }) {
+  const [imageFailed, setImageFailed] = useState(false);
 
-  const iconProps = {
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.7,
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    "aria-hidden": true,
-  };
-
-  if (name === "health") {
-    return (
-      <svg {...iconProps}>
-        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
-      </svg>
-    );
-  }
-
-  if (name === "family" || name === "relationships") {
-    return (
-      <svg {...iconProps}>
-        <circle cx="12" cy="7" r="3" />
-        <circle cx="4.5" cy="9" r="2" />
-        <circle cx="19.5" cy="9" r="2" />
-        <path d="M6 20v-3a6 6 0 0 1 12 0v3" />
-        <path d="M1 19v-3a4 4 0 0 1 4-4" />
-        <path d="M23 19v-3a4 4 0 0 0-4-4" />
-      </svg>
-    );
-  }
-
-  if (name === "work" || name === "finances") {
-    return (
-      <svg {...iconProps}>
-        <rect x="3" y="7" width="18" height="14" rx="2" />
-        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-        <path d="M3 12c5 4 13 4 18 0" />
-        <path d="M12 13v3" />
-      </svg>
-    );
-  }
-
-  if (name === "faith") {
-    return (
-      <svg {...iconProps}>
-        <path d="M12 2v20M5 9h14" />
-        <path d="M4 20h16" />
-      </svg>
-    );
-  }
-
-  if (name === "grief") {
-    return (
-      <svg {...iconProps}>
-        <path d="M12 21s-7-4-7-10a7 7 0 1 1 14 0c0 6-7 10-7 10Z" />
-        <path d="M12 7v6M9 10h6" />
-      </svg>
-    );
-  }
+  useEffect(() => {
+    // Reset the fallback when the avatar changes.
+    setImageFailed(false);
+  }, [avatarUrl]);
 
   return (
-    <svg {...iconProps}>
-      <path d="m21 3-7.5 18-3.8-7.7L2 9.5 21 3Z" />
-      <path d="M21 3 9.7 13.3" />
-    </svg>
+    <span className="request-card-icon" aria-hidden="true">
+      {avatarUrl && !imageFailed ? (
+        <img
+          className="request-card-avatar"
+          src={avatarUrl}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
+        </svg>
+      )}
+    </span>
   );
 }
 
@@ -209,7 +174,48 @@ function Requests() {
           setRequests([]);
           setTotalCount(0);
         } else {
-          setRequests(data ?? []);
+          // Ask the database only for avatars belonging to public,
+          // non-anonymous requests on the current page.
+          const pageRequests = data ?? [];
+          const visibleIds = pageRequests
+            .filter((request) => !request.is_anonymous)
+            .map((request) => request.id);
+
+          let authorsByRequest = new Map();
+
+          if (visibleIds.length > 0) {
+            const { data: authorRows, error: authorError } =
+              await supabase.rpc("get_public_request_authors", {
+                request_ids: visibleIds,
+              });
+
+            if (!active) return;
+
+            if (authorError) {
+              // The listing still works even if author info cannot load.
+              console.error("Unable to load request authors:", authorError);
+            } else {
+              authorsByRequest = new Map(
+                (authorRows ?? []).map((row) => [row.request_id, row])
+              );
+            }
+          }
+
+          if (!active) return;
+
+          setRequests(
+            pageRequests.map((request) => ({
+              ...request,
+              // Never attach an avatar to an anonymous request.
+              avatar_url: request.is_anonymous
+                ? null
+                : authorsByRequest.get(request.id)?.avatar_url ?? null,
+              author_name: request.is_anonymous
+                ? "Anonymous"
+                : authorsByRequest.get(request.id)?.display_name ||
+                  "Community Member",
+            }))
+          );
           setTotalCount(count ?? 0);
         }
       } catch (err) {
@@ -445,8 +451,14 @@ function Requests() {
               key={request.id}
               aria-label={`View prayer request: ${request.title}`}
             >
-              <span className="request-card-icon">
-                <CategoryIcon category={request.categories?.name} />
+              {/* Keep the author name directly beneath the photo. */}
+              <span className="request-card-author">
+                <RequestAvatar
+                  avatarUrl={request.is_anonymous ? null : request.avatar_url}
+                />
+                <span className="request-card-author-name">
+                  {request.is_anonymous ? "Anonymous" : request.author_name}
+                </span>
               </span>
 
               <span className="request-card-content">

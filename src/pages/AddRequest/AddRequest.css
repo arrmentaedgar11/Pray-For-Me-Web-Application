@@ -29,6 +29,44 @@
   line-height: 1.6;
 }
 
+/* Makes the page heading readable on custom backgrounds */
+.has-custom-background .add-request-header {
+  position: relative;
+  isolation: isolate;
+  padding: 18px 22px;
+  border-radius: 16px;
+}
+
+/* Adds a dark gradient behind the page heading */
+.has-custom-background .add-request-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    rgba(21, 35, 27, 0.72) 0%,
+    rgba(21, 35, 27, 0.4) 55%,
+    rgba(21, 35, 27, 0.06) 100%
+  );
+  pointer-events: none;
+}
+
+/* Brightens the page title */
+.has-custom-background .add-request-header h1 {
+  color: #fffdf6;
+  text-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.65),
+    0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+/* Brightens the page description */
+.has-custom-background .add-request-description {
+  color: #f7f2e8;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+}
+
 /* Main two-column layout */
 .add-request-layout {
   display: grid;
@@ -57,6 +95,11 @@
   align-items: start;
   padding: 21px 0;
   border-top: 1px solid var(--color-border);
+}
+
+/* Makes form section dividers more visible */
+.has-custom-background .add-request-form-row {
+  border-top-color: rgba(255, 253, 246, 0.65);
 }
 
 .add-request-field-heading {
@@ -96,9 +139,24 @@
   line-height: 1.4;
 }
 
+/* Brightens form headings over custom backgrounds */
+.has-custom-background .add-request-field-heading label,
+.has-custom-background .add-request-field-label {
+  color: #fffdf6;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.9),
+    0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
 .add-request-required {
   margin-left: 4px;
   color: var(--color-danger, #a45d57);
+}
+
+/* Makes required-field markers easier to see */
+.has-custom-background .add-request-required {
+  color: #ffe5a7;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
 .add-request-field-heading p:not(.add-request-field-label) {
@@ -106,6 +164,15 @@
   color: var(--color-text-light);
   font-size: 0.78rem;
   line-height: 1.6;
+}
+
+/* Brightens instructions beside form inputs */
+.has-custom-background
+.add-request-field-heading p:not(.add-request-field-label) {
+  color: #f7f2e8;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.9),
+    0 2px 8px rgba(0, 0, 0, 0.65);
 }
 
 .add-request-field-control {
@@ -180,11 +247,30 @@
   margin: 7px 0 0;
 }
 
+/* Makes character counts and hints readable */
+.has-custom-background .add-request-field-footer span,
+.has-custom-background .add-request-field-hint {
+  color: #fffdf6;
+  font-weight: 500;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.9),
+    0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
 .add-request-field-error {
   margin: 7px 0 0;
   color: var(--color-danger, #a45d57);
   font-size: 0.81rem;
   line-height: 1.5;
+}
+
+/* Keeps validation errors visible outside inputs */
+.has-custom-background .add-request-field-error {
+  color: #ffe1db;
+  font-weight: 600;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.9),
+    0 2px 8px rgba(0, 0, 0, 0.65);
 }
 
 /* Visibility option cards */
@@ -372,6 +458,13 @@
   color: var(--color-primary-dark);
 }
 
+/* Makes form-level errors readable on an image */
+.has-custom-background .add-request-error {
+  background: rgba(65, 26, 24, 0.92);
+  border-color: rgba(255, 218, 211, 0.65);
+  color: #fff2ef;
+}
+
 .add-request-success strong {
   display: block;
   margin-bottom: 5px;
@@ -450,6 +543,15 @@
   color: var(--color-text-light);
   font-size: 0.76rem;
   text-align: center;
+}
+
+/* Makes the reminder below the button readable */
+.has-custom-background .add-request-form-reminder {
+  color: #fffdf6;
+  font-weight: 500;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.9),
+    0 2px 8px rgba(0, 0, 0, 0.65);
 }
 
 /* Right sidebar */
@@ -650,7 +752,8 @@
 /* Tablet layout */
 @media (max-width: 1150px) {
   .add-request-layout {
-    grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr);
+    grid-template-columns:
+      minmax(0, 1.5fr) minmax(250px, 1fr);
     gap: 20px;
   }
 
@@ -671,13 +774,15 @@
   }
 
   .add-request-form-row {
-    grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.2fr);
+    grid-template-columns:
+      minmax(150px, 0.8fr) minmax(0, 1.2fr);
     gap: 20px;
   }
 
   .add-request-sidebar {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
     align-items: start;
   }
 }
@@ -690,6 +795,20 @@
 
   .add-request-header {
     margin-bottom: var(--space-md);
+  }
+
+  /* Makes the heading gradient smaller on phones */
+  .has-custom-background .add-request-header {
+    padding: 14px 16px;
+    border-radius: 12px;
+  }
+
+  .has-custom-background .add-request-header::before {
+    background: linear-gradient(
+      180deg,
+      rgba(21, 35, 27, 0.76) 0%,
+      rgba(21, 35, 27, 0.42) 100%
+    );
   }
 
   .add-request-form-row {
@@ -727,6 +846,7 @@
   }
 }
 
+/* Removes animations when reduced motion is preferred */
 @media (prefers-reduced-motion: reduce) {
   .add-request-visibility-option,
   .add-request-submit-button {

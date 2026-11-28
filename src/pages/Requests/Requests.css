@@ -1,3 +1,4 @@
+
 /* Main layout */
 .requests-page {
   width: 100%;
@@ -29,6 +30,45 @@
   color: var(--color-text-light);
   font-size: 0.92rem;
   line-height: 1.6;
+}
+
+/* Keeps the heading readable on custom backgrounds */
+.has-custom-background .requests-header {
+  position: relative;
+  isolation: isolate;
+  padding: 18px 22px;
+  border-radius: 16px;
+}
+
+/* Adds a soft gradient behind the heading */
+.has-custom-background .requests-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    rgba(21, 35, 27, 0.72) 0%,
+    rgba(21, 35, 27, 0.4) 55%,
+    rgba(21, 35, 27, 0.06) 100%
+  );
+  pointer-events: none;
+}
+
+/* Makes the heading brighter */
+.has-custom-background .requests-header h1 {
+  color: #fffdf6;
+  text-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.65),
+    0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+/* Makes the description brighter */
+.has-custom-background .requests-description {
+  color: #f7f2e8;
+  text-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.75);
 }
 
 .requests-add-button {
@@ -94,6 +134,14 @@
   font-weight: 600;
 }
 
+/* Makes filter labels readable over background images */
+.has-custom-background .requests-filter-field label {
+  color: #fffdf6;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.9),
+    0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
 .requests-filter-field input,
 .requests-filter-field select {
   width: 100%;
@@ -150,6 +198,15 @@
   font-size: 0.83rem;
 }
 
+/* Makes the results count readable */
+.has-custom-background .requests-results-count {
+  color: #fffdf6;
+  font-weight: 600;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.9),
+    0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
 .requests-clear-button {
   padding: 8px 13px;
   border: 1px solid var(--color-border);
@@ -180,6 +237,15 @@
   margin: 0;
   color: var(--color-danger, #a45d57);
   font-size: 0.84rem;
+}
+
+/* Makes filter errors visible over custom backgrounds */
+.has-custom-background .requests-filter-error {
+  color: #fff0ed;
+  font-weight: 600;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.9),
+    0 2px 8px rgba(0, 0, 0, 0.65);
 }
 
 /* Prayer request list */
@@ -366,6 +432,14 @@
   font-size: 0.88rem;
 }
 
+/* Makes pagination text readable outside the cards */
+.has-custom-background .requests-pagination span {
+  color: #fffdf6;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.9),
+    0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
 .requests-pagination button {
   padding: 10px 16px;
   border: 1px solid var(--color-border);
@@ -438,6 +512,20 @@
     font-size: 2rem;
   }
 
+  /* Keeps the heading treatment compact on phones */
+  .has-custom-background .requests-header {
+    padding: 14px 16px;
+    border-radius: 12px;
+  }
+
+  .has-custom-background .requests-header::before {
+    background: linear-gradient(
+      180deg,
+      rgba(21, 35, 27, 0.76) 0%,
+      rgba(21, 35, 27, 0.42) 100%
+    );
+  }
+
   .requests-add-button {
     width: 100%;
   }
@@ -497,9 +585,63 @@
   }
 }
 
+/* Removes animations when reduced motion is preferred */
 @media (prefers-reduced-motion: reduce) {
   .request-card,
   .requests-add-button {
     transition: none;
+  }
+}
+
+/* Profile picture inside a prayer request card. */
+.request-card-icon {
+  overflow: hidden;
+}
+
+.request-card-avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* Ticket #035: Author name sits directly below the profile photo. */
+.request-card-author {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.request-card-author-name {
+  max-width: 100%;
+  color: var(--color-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Wider first grid track lets longer display names wrap neatly. */
+.request-card {
+  grid-template-columns: minmax(90px, 115px) minmax(0, 1fr) 150px;
+}
+
+@media (max-width: 1100px) {
+  .request-card {
+    grid-template-columns: minmax(78px, 95px) minmax(0, 1fr) 130px;
+  }
+}
+
+@media (max-width: 640px) {
+  .request-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  .request-card-author-name {
+    font-size: 0.66rem;
   }
 }

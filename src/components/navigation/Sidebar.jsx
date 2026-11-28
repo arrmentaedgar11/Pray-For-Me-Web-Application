@@ -1,5 +1,7 @@
 
+import { useEffect, useState } from "react";
 import { NavLink } from "react-router";
+import { supabase } from "../../lib/supabaseClient";
 import pray4meLogo from "../../assets/images/logos/pray4me-logo.png";
 
 // Navigation icons
@@ -34,7 +36,107 @@ const navigation = [
   },
 ];
 
+const defaultScripture = {
+  text: "Do not be anxious about anything, but in everything, by prayer...",
+  reference: "Philippians 4:6",
+};
+
 function Sidebar({ isOpen = false, onClose }) {
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [scripture, setScripture] = useState(defaultScripture);
+
+  // Checks if the signed-in user is an administrator
+  useEffect(() => {
+    let active = true;
+
+    async function checkAdminRole() {
+      try {
+        const { data: userData, error: userError } =
+          await supabase.auth.getUser();
+
+        if (userError || !userData.user) {
+          if (active) setIsAdmin(false);
+          return;
+        }
+
+        const { data, error: profileError } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", userData.user.id)
+          .maybeSingle();
+
+        if (!active) return;
+
+        if (profileError) {
+          console.error(
+            "Unable to load administrator role:",
+            profileError
+          );
+          setIsAdmin(false);
+          return;
+        }
+
+        setIsAdmin(data?.role === "admin");
+      } catch (err) {
+        if (active) {
+          console.error("Administrator role error:", err);
+          setIsAdmin(false);
+        }
+      }
+    }
+
+    checkAdminRole();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Loads the sidebar scripture from Supabase
+  useEffect(() => {
+    let active = true;
+
+    async function loadSidebarScripture() {
+      try {
+        const { data, error } = await supabase
+          .from("site_content")
+          .select("content")
+          .eq("content_key", "sidebar_scripture")
+          .maybeSingle();
+
+        if (!active) return;
+
+        if (error) {
+          console.error(
+            "Unable to load sidebar scripture:",
+            error
+          );
+          return;
+        }
+
+        if (data?.content) {
+          setScripture({
+            text:
+              data.content.text || defaultScripture.text,
+            reference:
+              data.content.reference ||
+              defaultScripture.reference,
+          });
+        }
+      } catch (err) {
+        if (active) {
+          console.error("Sidebar scripture error:", err);
+        }
+      }
+    }
+
+    loadSidebarScripture();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <aside
       id="app-sidebar"
@@ -100,21 +202,53 @@ function Sidebar({ isOpen = false, onClose }) {
             </NavLink>
           );
         })}
+
+        {/* Administrator links */}
+        {isAdmin && (
+          <>
+            <NavLink
+              to="/admin"
+              end
+              onClick={onClose}
+              className={({ isActive }) =>
+                isActive
+                  ? "sidebar-link active"
+                  : "sidebar-link"
+              }
+            >
+              <User size={20} />
+              <span>Admin Dashboard</span>
+            </NavLink>
+
+            <NavLink
+              to="/admin/content"
+              onClick={onClose}
+              className={({ isActive }) =>
+                isActive
+                  ? "sidebar-link active"
+                  : "sidebar-link"
+              }
+            >
+              <BookOpen size={20} />
+              <span>Content Manager</span>
+            </NavLink>
+          </>
+        )}
       </nav>
 
-      {/* Sidebar scripture */}
+      {/* Sidebar scripture from Supabase */}
       <div className="sidebar-scripture">
-        <span className="sidebar-scripture-mark" aria-hidden="true">
+        <span
+          className="sidebar-scripture-mark"
+          aria-hidden="true"
+        >
           “
         </span>
 
-        <p>
-          Do not be anxious about anything, but in
-          everything, by prayer...
-        </p>
+        <p>{scripture.text}</p>
 
         <span className="sidebar-scripture-reference">
-          Philippians 4:6
+          {scripture.reference}
         </span>
 
         <svg
