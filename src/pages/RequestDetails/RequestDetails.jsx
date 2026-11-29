@@ -6,7 +6,7 @@ import { Link, useParams } from "react-router";
 import { supabase } from "../../lib/supabaseClient";
 
 // Custom People Praying emblem
-import peoplePrayingIcon from "../../assets/images/logos/peoplepraying.png";
+import peoplePrayingIcon from "../../assets/images/logos/Peoplepraying.png";
 
 // Page styles
 import "./RequestDetails.css";
