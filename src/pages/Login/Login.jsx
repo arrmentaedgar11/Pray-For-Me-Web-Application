@@ -1,6 +1,6 @@
 // React
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 // Reusable form components
 import Button from "../../components/ui/Button/Button";
@@ -15,6 +15,7 @@ import "./Login.css";
 
 function Login() {
   const navigate = useNavigate();
+  const { state } = useLocation();
 
   // Stores the login form values
   const [form, setForm] = useState({
@@ -116,6 +117,13 @@ function Login() {
           onSubmit={handleSubmit}
           noValidate
         >
+          {state?.logoutWarning && (
+            <p className="login-error" role="alert">
+              You are signed out on this device. The server could not confirm
+              that the session ended.
+            </p>
+          )}
+
           <FormField
             label="Email Address"
             htmlFor="login-email"

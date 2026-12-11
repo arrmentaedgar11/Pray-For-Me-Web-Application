@@ -15,6 +15,7 @@ import ContentEditor from "./components/admin/ContentEditor.jsx";
 import Home from "./pages/Home/Home.jsx";
 import Login from "./pages/Login/Login.jsx";
 import Register from "./pages/Register/Register.jsx";
+import ConfirmEmail from "./pages/Register/ConfirmEmail.jsx";
 import ForgotPassword from "./pages/ForgotPassword/ForgotPassword.jsx";
 import Requests from "./pages/Requests/Requests.jsx";
 import RequestDetails from "./pages/RequestDetails/RequestDetails.jsx";
@@ -30,6 +31,7 @@ function App() {
       {/* Login and registration pages */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/auth/confirm" element={<ConfirmEmail />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
 
       {/* Checks if the user is logged in */}

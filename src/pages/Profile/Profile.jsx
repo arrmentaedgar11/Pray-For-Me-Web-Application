@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+import { signOutCurrentSession } from "../../lib/signOutCurrentSession";
 import { supabase } from "../../lib/supabaseClient";
 import "./Profile.css";
 
@@ -56,6 +57,7 @@ function ProfileLeaves({ side }) {
 }
 
 function Profile() {
+  const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
   const [email, setEmail] = useState("");
   const [requests, setRequests] = useState([]);
@@ -70,6 +72,8 @@ function Profile() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
   const [profileError, setProfileError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   // Avatar selection, preview and publishing state
   const [avatarFile, setAvatarFile] = useState(null);
@@ -569,6 +573,23 @@ function Profile() {
     } finally {
       setDeletingRequestId(null);
     }
+  }
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    setLogoutError("");
+
+    const result = await signOutCurrentSession(supabase.auth);
+    if (result === "failed") {
+      setLogoutError("Unable to log out. Please try again.");
+      setLoggingOut(false);
+      return;
+    }
+
+    navigate("/login", {
+      replace: true,
+      state: result === "signed-out-with-warning" ? { logoutWarning: true } : null,
+    });
   }
 
   // Save display name and biography
@@ -1849,6 +1870,30 @@ function Profile() {
                     </button>
                   </form>
                 </div>
+
+                <section className="profile-card" aria-labelledby="profile-session-title">
+                  <h2 className="profile-section-title" id="profile-session-title">
+                    Session
+                  </h2>
+                  <p className="profile-muted">Sign out on this device.</p>
+
+                  <div className="profile-settings-form">
+                    {logoutError && (
+                      <p className="profile-action-error" role="alert">
+                        {logoutError}
+                      </p>
+                    )}
+
+                    <button
+                      type="button"
+                      className="profile-settings-submit"
+                      disabled={loggingOut}
+                      onClick={handleLogout}
+                    >
+                      {loggingOut ? "Logging out..." : "Logout"}
+                    </button>
+                  </div>
+                </section>
               </div>
             )}
           </div>

@@ -10,6 +10,13 @@ if (!supabaseUrl || !supabasePublishableKey) {
   );
 }
 
+// Record whether signup returned session tokens before Supabase clears the fragment.
+const initialLocation = globalThis.location;
+export const hasSignupConfirmationRedirect =
+  /^\/auth\/confirm\/?$/i.test(initialLocation?.pathname ?? "") &&
+  Boolean(new URLSearchParams(initialLocation.hash.slice(1)).get("access_token")) &&
+  !new URLSearchParams(initialLocation.search).has("access_token");
+
 export const supabase = createClient(
   supabaseUrl,
   supabasePublishableKey,
