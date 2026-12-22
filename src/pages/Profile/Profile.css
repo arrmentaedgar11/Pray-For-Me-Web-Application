@@ -780,6 +780,10 @@
   gap: var(--space-lg);
 }
 
+.profile-account-deletion {
+  border-color: var(--color-danger, #a45d57);
+}
+
 .profile-settings-form {
   display: flex;
   flex-direction: column;

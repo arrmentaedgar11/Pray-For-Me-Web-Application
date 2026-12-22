@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
 
-import { supabase } from "../../lib/supabaseClient";
+import { browserAuthStorage, supabase } from "../../lib/supabaseClient";
 
 function ProtectedRoute() {
   const location = useLocation();
@@ -13,38 +13,31 @@ function ProtectedRoute() {
 
   useEffect(() => {
     let active = true;
+    let receivedSession = false;
 
-    // Checks to see if the user is logged in
-    async function checkSession() {
-      const { data, error } = await supabase.auth.getSession();
-
-      if (!active) return;
-
-      if (error) {
-        console.error("Unable to check session:", error.message);
-        setSession(null);
-      } else {
-        setSession(data.session);
-      }
-
-      setLoading(false);
-    }
-
-    checkSession();
-
-    // Updates the session when login updates occur 
+    // Supabase sends INITIAL_SESSION after restoring browser auth. A more
+    // recent auth event, such as SIGNED_OUT, takes precedence.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, currentSession) => {
-      if (!active) return;
+    } = supabase.auth.onAuthStateChange((event, currentSession) => {
+      if (!active || (receivedSession && event === "INITIAL_SESSION")) return;
 
-      setSession(currentSession);
+      receivedSession = true;
+      setSession(browserAuthStorage.isDeletedAccount(currentSession?.user?.id) ? null : currentSession);
       setLoading(false);
     });
+
+    function rejectDeletedSession() {
+      setSession((current) => browserAuthStorage.isDeletedAccount(current?.user?.id) ? null : current);
+    }
+    window.addEventListener("storage", rejectDeletedSession);
+    window.addEventListener("pageshow", rejectDeletedSession);
 
     return () => {
       active = false;
       subscription.unsubscribe();
+      window.removeEventListener("storage", rejectDeletedSession);
+      window.removeEventListener("pageshow", rejectDeletedSession);
     };
   }, []);
 

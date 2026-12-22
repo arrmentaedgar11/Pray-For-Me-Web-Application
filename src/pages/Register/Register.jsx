@@ -173,7 +173,7 @@ function Register() {
           display_name: displayName,
           date_of_birth: form.dateOfBirth,
         },
-        emailRedirectTo: `${window.location.origin}/login`,
+        emailRedirectTo: `${window.location.origin}/auth/confirm`,
       },
     });
 

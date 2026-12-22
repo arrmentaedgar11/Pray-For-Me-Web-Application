@@ -1,7 +1,9 @@
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+import { signOutCurrentSession } from "../../lib/signOutCurrentSession";
 import { supabase } from "../../lib/supabaseClient";
+import DeleteAccount from "./DeleteAccount";
 import "./Profile.css";
 
 // Profile photos live in their own public Storage bucket.
@@ -56,6 +58,7 @@ function ProfileLeaves({ side }) {
 }
 
 function Profile() {
+  const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
   const [email, setEmail] = useState("");
   const [requests, setRequests] = useState([]);
@@ -70,6 +73,8 @@ function Profile() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
   const [profileError, setProfileError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   // Avatar selection, preview and publishing state
   const [avatarFile, setAvatarFile] = useState(null);
@@ -128,7 +133,7 @@ function Profile() {
         ] = await Promise.all([
           supabase
             .from("profiles")
-            .select("display_name, bio, created_at, avatar_url")
+            .select("id, display_name, bio, created_at, avatar_url")
             .eq("id", user.id)
             .single(),
 
@@ -255,7 +260,7 @@ function Profile() {
     setSavingAvatar(true);
     setAvatarError("");
     setAvatarMessage("");
-    let newPath = null;
+    let uploadedPath = null;
     let saved = false;
 
     try {
@@ -267,7 +272,7 @@ function Profile() {
         "image/png": "png",
         "image/webp": "webp",
       }[avatarFile.type];
-      newPath = `${userId}/${crypto.randomUUID()}.${extension}`;
+      const newPath = `${userId}/${crypto.randomUUID()}.${extension}`;
 
       const { error: uploadError } = await supabase.storage
         .from(AVATAR_BUCKET)
@@ -277,6 +282,7 @@ function Profile() {
           cacheControl: "3600",
         });
       if (uploadError) throw uploadError;
+      uploadedPath = newPath;
 
       const { data: publicData } = supabase.storage
         .from(AVATAR_BUCKET)
@@ -309,11 +315,11 @@ function Profile() {
       console.error("Avatar upload failed:", err);
       setAvatarError("Unable to update your picture. Please try again.");
     } finally {
-      // Avoid leaving unused files behind when the database update fails.
-      if (newPath && !saved) {
+      // Only clean up an upload this request confirmed it created.
+      if (uploadedPath && !saved) {
         const { error: cleanupError } = await supabase.storage
           .from(AVATAR_BUCKET)
-          .remove([newPath]);
+          .remove([uploadedPath]);
         if (cleanupError) console.warn("Avatar cleanup failed:", cleanupError);
       }
       setSavingAvatar(false);
@@ -342,14 +348,17 @@ function Profile() {
 
       setProfile((current) => ({ ...current, avatar_url: null }));
       setAvatarFile(null);
-      setAvatarMessage("Your picture was removed. Your initials will appear instead.");
+      setAvatarMessage("Your picture was removed from your profile. Your initials will appear instead.");
 
       const oldPath = getOwnedAvatarPath(previousUrl, userId);
       if (oldPath) {
-        const { error: cleanupError } = await supabase.storage
+        const { data: removed, error: cleanupError } = await supabase.storage
           .from(AVATAR_BUCKET)
           .remove([oldPath]);
         if (cleanupError) console.warn("Avatar file cleanup failed:", cleanupError);
+        if (cleanupError || !removed?.length) {
+          setAvatarError("If account deletion is blocked, contact the site administrator to review the stored picture.");
+        }
       }
     } catch (err) {
       console.error("Avatar removal failed:", err);
@@ -569,6 +578,23 @@ function Profile() {
     } finally {
       setDeletingRequestId(null);
     }
+  }
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    setLogoutError("");
+
+    const result = await signOutCurrentSession(supabase.auth);
+    if (result === "failed") {
+      setLogoutError("Unable to log out. Please try again.");
+      setLoggingOut(false);
+      return;
+    }
+
+    navigate("/login", {
+      replace: true,
+      state: result === "signed-out-with-warning" ? { logoutWarning: true } : null,
+    });
   }
 
   // Save display name and biography
@@ -1849,6 +1875,32 @@ function Profile() {
                     </button>
                   </form>
                 </div>
+
+                <section className="profile-card" aria-labelledby="profile-session-title">
+                  <h2 className="profile-section-title" id="profile-session-title">
+                    Session
+                  </h2>
+                  <p className="profile-muted">Sign out on this device.</p>
+
+                  <div className="profile-settings-form">
+                    {logoutError && (
+                      <p className="profile-action-error" role="alert">
+                        {logoutError}
+                      </p>
+                    )}
+
+                    <button
+                      type="button"
+                      className="profile-settings-submit"
+                      disabled={loggingOut}
+                      onClick={handleLogout}
+                    >
+                      {loggingOut ? "Logging out..." : "Logout"}
+                    </button>
+                  </div>
+                </section>
+
+                {profile?.id && <DeleteAccount accountId={profile.id} />}
               </div>
             )}
           </div>

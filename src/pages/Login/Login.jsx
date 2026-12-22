@@ -1,6 +1,6 @@
-// React
-import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 
 // Reusable form components
 import Button from "../../components/ui/Button/Button";
@@ -8,25 +8,34 @@ import FormField from "../../components/ui/FormField/FormField";
 import Input from "../../components/ui/Input/Input";
 
 // Supabase connection
-import { supabase } from "../../lib/supabaseClient";
+import { browserAuthStorage, supabase } from "../../lib/supabaseClient";
+
+// Official Pray4Me logo
+import pray4meLogo from "../../assets/images/logos/pray4me-logo.png";
 
 // Page styles
 import "./Login.css";
 
 function Login() {
   const navigate = useNavigate();
+  const { state } = useLocation();
 
-  // Stores the login form values
+  const [accountDeleted, setAccountDeleted] = useState(false);
+
+  useEffect(() => {
+    if (browserAuthStorage.consumeDeletionNotice()) {
+      setAccountDeleted(true);
+    }
+  }, []);
+
   const [form, setForm] = useState({
     email: "",
     password: "",
   });
 
-  // Stores the error message and loading state
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Updates the form when the user types
   function handleChange(event) {
     const { name, value } = event.target;
 
@@ -35,19 +44,16 @@ function Login() {
       [name]: value,
     }));
 
-    // Clears the old error
     if (error) {
       setError("");
     }
   }
 
-  // Validates the form and signs the user in
   async function handleSubmit(event) {
     event.preventDefault();
 
     const email = form.email.trim();
 
-    // Makes sure both fields are completed
     if (!email || !form.password) {
       setError("Please enter your email and password.");
       return;
@@ -56,7 +62,6 @@ function Login() {
     setLoading(true);
     setError("");
 
-    // Sends the login information to Supabase
     const { data, error: loginError } =
       await supabase.auth.signInWithPassword({
         email,
@@ -65,37 +70,34 @@ function Login() {
 
     setLoading(false);
 
-    // Shows the Supabase error if login fails
     if (loginError) {
       setError(loginError.message);
       return;
     }
 
-    // Makes sure a session was created
     if (!data.session) {
       setError("Login was not completed. Please try again.");
       return;
     }
 
-    // Sends the user to the dashboard
     navigate("/");
   }
 
   return (
     <main className="login-page">
       <section className="login-card">
-        {/* App branding */}
-        <div className="login-brand">
-          <span className="login-brand-icon" aria-hidden="true">
-            🙏
-          </span>
 
-          <div>
-            <p className="login-brand-name">Pray For Me</p>
-            <p className="login-brand-tagline">
-              Faith. Hope. Community.
-            </p>
-          </div>
+        {/* Official Pray4Me branding */}
+        <div className="login-brand">
+          <img
+            src={pray4meLogo}
+            alt="Pray4Me"
+            className="login-brand-logo"
+          />
+
+          <p className="login-brand-tagline">
+            Faith. Hope. Community.
+          </p>
         </div>
 
         {/* Page heading */}
@@ -116,6 +118,19 @@ function Login() {
           onSubmit={handleSubmit}
           noValidate
         >
+          {accountDeleted && (
+            <p className="login-description" role="status">
+              Your account has been permanently deleted.
+            </p>
+          )}
+
+          {state?.logoutWarning && (
+            <p className="login-error" role="alert">
+              You are signed out on this device. The server could not confirm
+              that the session ended.
+            </p>
+          )}
+
           <FormField
             label="Email Address"
             htmlFor="login-email"
@@ -152,14 +167,12 @@ function Login() {
             />
           </FormField>
 
-          {/* Login error */}
           {error && (
             <p className="login-error" role="alert">
               {error}
             </p>
           )}
 
-          {/* Password reset link */}
           <div className="login-options">
             <Link
               className="login-link"
@@ -169,7 +182,6 @@ function Login() {
             </Link>
           </div>
 
-          {/* Submit button */}
           <Button
             type="submit"
             className="login-submit-button"
@@ -179,7 +191,6 @@ function Login() {
           </Button>
         </form>
 
-        {/* Register link */}
         <footer className="login-footer">
           <p>
             Don&apos;t have an account?{" "}
