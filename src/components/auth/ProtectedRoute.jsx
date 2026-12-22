@@ -23,13 +23,26 @@ function ProtectedRoute() {
       if (!active || (receivedSession && event === "INITIAL_SESSION")) return;
 
       receivedSession = true;
-      setSession(browserAuthStorage.isDeletedAccount(currentSession?.user?.id) ? null : currentSession);
+
+      // Prevents deleted accounts from restoring a cached session
+      setSession(
+        browserAuthStorage.isDeletedAccount(currentSession?.user?.id)
+          ? null
+          : currentSession
+      );
+
       setLoading(false);
     });
 
+    // Rejects deleted sessions across browser tabs and page restores
     function rejectDeletedSession() {
-      setSession((current) => browserAuthStorage.isDeletedAccount(current?.user?.id) ? null : current);
+      setSession((current) =>
+        browserAuthStorage.isDeletedAccount(current?.user?.id)
+          ? null
+          : current
+      );
     }
+
     window.addEventListener("storage", rejectDeletedSession);
     window.addEventListener("pageshow", rejectDeletedSession);
 
