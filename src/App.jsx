@@ -17,6 +17,7 @@ import Login from "./pages/Login/Login.jsx";
 import Register from "./pages/Register/Register.jsx";
 import ConfirmEmail from "./pages/Register/ConfirmEmail.jsx";
 import ForgotPassword from "./pages/ForgotPassword/ForgotPassword.jsx";
+import ResetPassword from "./pages/ResetPassword/ResetPassword.jsx";
 import Requests from "./pages/Requests/Requests.jsx";
 import RequestDetails from "./pages/RequestDetails/RequestDetails.jsx";
 import AddRequest from "./pages/AddRequest/AddRequest.jsx";
@@ -28,11 +29,12 @@ import NotFound from "./pages/NotFound/NotFound.jsx";
 function App() {
   return (
     <Routes>
-      {/* Login and registration pages */}
+      {/* Login, registration, and account recovery pages */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/auth/confirm" element={<ConfirmEmail />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       {/* Checks if the user is logged in */}
       <Route element={<ProtectedRoute />}>
