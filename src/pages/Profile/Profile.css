@@ -1110,3 +1110,112 @@
     transition: none;
   }
 }
+/* ========================================
+   Change Password Modal
+======================================== */
+
+.profile-password-dialog {
+  box-sizing: border-box;
+  width: min(480px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  margin: auto;
+  padding: 28px;
+  border: 1px solid #ded8ca;
+  border-radius: 20px;
+  background: #fdfcf8;
+  color: #30382e;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+}
+
+.profile-password-dialog::backdrop {
+  background: rgba(35, 43, 33, 0.45);
+  backdrop-filter: blur(3px);
+}
+
+.profile-password-dialog .profile-section-title {
+  font-size: 22px;
+  margin: 0 0 10px;
+}
+
+.profile-password-dialog .profile-muted {
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+
+.profile-password-dialog .profile-settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.profile-password-dialog .profile-settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-password-dialog input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #ded8ca;
+  border-radius: 10px;
+  background: #ffffff;
+  font-size: 14px;
+}
+
+.profile-password-dialog input:focus {
+  outline: 2px solid #82947b;
+  outline-offset: 2px;
+}
+
+.profile-password-dialog .profile-settings-submit {
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: 10px;
+}
+
+.profile-password-close {
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 18px;
+  border: 1px solid #d8d8cc;
+  border-radius: 10px;
+  background: transparent;
+  color: #52664e;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.profile-password-close:hover:not(:disabled) {
+  background: #eeeee5;
+}
+
+.profile-password-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.profile-password-dialog .profile-action-success {
+  padding: 12px;
+  border-radius: 8px;
+  background: #e8f0e5;
+  color: #42613c;
+}
+
+.profile-password-dialog .profile-action-error {
+  padding: 12px;
+  border-radius: 8px;
+  background: #fbeceb;
+  color: #a33d35;
+}
+
+@media (max-width: 600px) {
+  .profile-password-dialog {
+    padding: 22px;
+    border-radius: 16px;
+  }
+}

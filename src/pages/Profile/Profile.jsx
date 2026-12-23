@@ -1,5 +1,4 @@
-
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { signOutCurrentSession } from "../../lib/signOutCurrentSession";
 import { supabase } from "../../lib/supabaseClient";
@@ -84,6 +83,8 @@ function Profile() {
   const [avatarError, setAvatarError] = useState("");
 
   // Password and email verification
+  const passwordDialogRef = useRef(null);
+  const [verificationRequired, setVerificationRequired] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -676,6 +677,27 @@ function Profile() {
     }
   }
 
+  function resetPasswordDialog() {
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setVerificationCode("");
+    setCodeSent(false);
+    setVerificationRequired(false);
+    setPasswordError("");
+    setPasswordMessage("");
+  }
+
+  function openPasswordDialog() {
+    resetPasswordDialog();
+    passwordDialogRef.current?.showModal();
+  }
+
+  function closePasswordDialog() {
+    if (savingPassword || sendingCode) return;
+    passwordDialogRef.current?.close();
+  }
+
   // Send an email code for reauthentication
   async function handleSendVerificationCode() {
     if (sendingCode || savingPassword) return;
@@ -750,7 +772,7 @@ function Profile() {
       return;
     }
 
-    if (codeSent && !verificationCode.trim()) {
+    if (verificationRequired && !verificationCode.trim()) {
       setPasswordError(
         "Enter the email verification code."
       );
@@ -775,6 +797,7 @@ function Profile() {
             updateError.message
           )
         ) {
+          setVerificationRequired(true);
           setPasswordError(
             "Your session needs verification. Select Send Verification Code, then enter the code from your email."
           );
@@ -792,6 +815,7 @@ function Profile() {
       setConfirmPassword("");
       setVerificationCode("");
       setCodeSent(false);
+      setVerificationRequired(false);
       setPasswordMessage(
         "Your password was updated successfully."
       );
@@ -1739,6 +1763,14 @@ function Profile() {
                     Your email address will remain the same.
                   </p>
 
+                  <button type="button" className="profile-settings-submit" onClick={openPasswordDialog}>
+                    Change Password
+                  </button>
+                  <dialog ref={passwordDialogRef} className="profile-password-dialog"
+                    aria-labelledby="profile-password-title" onClose={resetPasswordDialog}
+                    onCancel={(event) => { if (savingPassword || sendingCode) event.preventDefault(); }}>
+                    <h2 id="profile-password-title" className="profile-section-title">Change Password</h2>
+                    <p className="profile-muted">Enter your current password and choose a new one.</p>
                   <form
                     className="profile-settings-form"
                     onSubmit={handlePasswordChange}
@@ -1757,7 +1789,7 @@ function Profile() {
                         onChange={(event) =>
                           setCurrentPassword(event.target.value)
                         }
-                        disabled={savingPassword}
+                        disabled={savingPassword || sendingCode}
                       />
                     </div>
 
@@ -1776,7 +1808,7 @@ function Profile() {
                         onChange={(event) =>
                           setNewPassword(event.target.value)
                         }
-                        disabled={savingPassword}
+                        disabled={savingPassword || sendingCode}
                       />
 
                       <span>
@@ -1801,13 +1833,14 @@ function Profile() {
                         onChange={(event) =>
                           setConfirmPassword(event.target.value)
                         }
-                        disabled={savingPassword}
+                        disabled={savingPassword || sendingCode}
                       />
                     </div>
 
+                    {verificationRequired && (
                     <div className="profile-settings-field">
                       <label htmlFor="profile-verification-code">
-                        Email Verification Code (if required)
+                        Email Verification Code
                       </label>
 
                       <input
@@ -1819,13 +1852,12 @@ function Profile() {
                         onChange={(event) =>
                           setVerificationCode(event.target.value)
                         }
-                        disabled={savingPassword}
+                        disabled={savingPassword || sendingCode}
                         placeholder="Enter code from email"
                       />
 
                       <span>
-                        Recently signed-in users may
-                        not need a code.
+                        Send a code to your account email.
                       </span>
 
                       <button
@@ -1843,6 +1875,8 @@ function Profile() {
                             : "Send Verification Code"}
                       </button>
                     </div>
+
+                    )}
 
                     {passwordError && (
                       <p
@@ -1874,6 +1908,9 @@ function Profile() {
                         : "Change Password"}
                     </button>
                   </form>
+                    <button type="button" className="profile-password-close" onClick={closePasswordDialog}
+                      disabled={savingPassword || sendingCode}>Close</button>
+                  </dialog>
                 </div>
 
                 <section className="profile-card" aria-labelledby="profile-session-title">
