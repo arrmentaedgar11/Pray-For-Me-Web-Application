@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { signOutCurrentSession } from "../../lib/signOutCurrentSession";
 import { supabase } from "../../lib/supabaseClient";
+import DeleteAccount from "./DeleteAccount";
 import "./Profile.css";
 
 // Profile photos live in their own public Storage bucket.
@@ -132,7 +133,7 @@ function Profile() {
         ] = await Promise.all([
           supabase
             .from("profiles")
-            .select("display_name, bio, created_at, avatar_url")
+            .select("id, display_name, bio, created_at, avatar_url")
             .eq("id", user.id)
             .single(),
 
@@ -259,7 +260,7 @@ function Profile() {
     setSavingAvatar(true);
     setAvatarError("");
     setAvatarMessage("");
-    let newPath = null;
+    let uploadedPath = null;
     let saved = false;
 
     try {
@@ -271,7 +272,7 @@ function Profile() {
         "image/png": "png",
         "image/webp": "webp",
       }[avatarFile.type];
-      newPath = `${userId}/${crypto.randomUUID()}.${extension}`;
+      const newPath = `${userId}/${crypto.randomUUID()}.${extension}`;
 
       const { error: uploadError } = await supabase.storage
         .from(AVATAR_BUCKET)
@@ -281,6 +282,7 @@ function Profile() {
           cacheControl: "3600",
         });
       if (uploadError) throw uploadError;
+      uploadedPath = newPath;
 
       const { data: publicData } = supabase.storage
         .from(AVATAR_BUCKET)
@@ -313,11 +315,11 @@ function Profile() {
       console.error("Avatar upload failed:", err);
       setAvatarError("Unable to update your picture. Please try again.");
     } finally {
-      // Avoid leaving unused files behind when the database update fails.
-      if (newPath && !saved) {
+      // Only clean up an upload this request confirmed it created.
+      if (uploadedPath && !saved) {
         const { error: cleanupError } = await supabase.storage
           .from(AVATAR_BUCKET)
-          .remove([newPath]);
+          .remove([uploadedPath]);
         if (cleanupError) console.warn("Avatar cleanup failed:", cleanupError);
       }
       setSavingAvatar(false);
@@ -346,14 +348,17 @@ function Profile() {
 
       setProfile((current) => ({ ...current, avatar_url: null }));
       setAvatarFile(null);
-      setAvatarMessage("Your picture was removed. Your initials will appear instead.");
+      setAvatarMessage("Your picture was removed from your profile. Your initials will appear instead.");
 
       const oldPath = getOwnedAvatarPath(previousUrl, userId);
       if (oldPath) {
-        const { error: cleanupError } = await supabase.storage
+        const { data: removed, error: cleanupError } = await supabase.storage
           .from(AVATAR_BUCKET)
           .remove([oldPath]);
         if (cleanupError) console.warn("Avatar file cleanup failed:", cleanupError);
+        if (cleanupError || !removed?.length) {
+          setAvatarError("If account deletion is blocked, contact the site administrator to review the stored picture.");
+        }
       }
     } catch (err) {
       console.error("Avatar removal failed:", err);
@@ -1894,6 +1899,8 @@ function Profile() {
                     </button>
                   </div>
                 </section>
+
+                {profile?.id && <DeleteAccount accountId={profile.id} />}
               </div>
             )}
           </div>

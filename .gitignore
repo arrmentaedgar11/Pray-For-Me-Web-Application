@@ -27,3 +27,7 @@ dist-ssr
 .env
 .env.local
 .env.*.local
+
+# Supabase local configuration and temporary files
+supabase/.temp/
+supabase/.branches/

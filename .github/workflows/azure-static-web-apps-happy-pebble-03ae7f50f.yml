@@ -47,3 +47,4 @@ jobs:
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_HAPPY_PEBBLE_03AE7F50F }}
           action: "close"
+          app_location: "" # Required for validation. Preview cleanup uses no app source.
